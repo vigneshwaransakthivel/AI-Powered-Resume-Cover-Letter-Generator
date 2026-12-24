@@ -4,6 +4,16 @@ Main Streamlit Application
 """
 
 import streamlit as st
+from modules.user_input import (
+    initialize_session_state,
+    collect_personal_info,
+    collect_education,
+    collect_skills,
+    collect_experience,
+    collect_projects,
+    collect_certifications,
+    collect_target_role
+)
 
 # Page Configuration
 st.set_page_config(
@@ -92,9 +102,7 @@ st.markdown("""
     """, unsafe_allow_html=True)
 
 # Initialize session state
-if 'page' not in st.session_state:
-    st.session_state.page = 'home'
-
+initialize_session_state()
 
 # Sidebar Navigation
 with st.sidebar:
@@ -146,10 +154,29 @@ if page == "Home":
 
 elif page == "User Information":
     st.title("User Information")
-    st.info("This section will be completed in Milestone 3")
-    st.markdown("""
-    Here you will provide your personal details, education, skills, experience, and target role.
-    """)
+    
+    st.markdown("Fill in your details below. All sections can be completed at your own pace.")
+    st.markdown("---")
+    
+    collect_personal_info()
+    st.markdown("---")
+    
+    collect_education()
+    st.markdown("---")
+    
+    collect_skills()
+    st.markdown("---")
+    
+    collect_experience()
+    st.markdown("---")
+    
+    collect_projects()
+    st.markdown("---")
+    
+    collect_certifications()
+    st.markdown("---")
+    
+    collect_target_role()
 
 elif page == "Generate Resume":
     st.title("Generate Resume")
