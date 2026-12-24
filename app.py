@@ -22,24 +22,30 @@ st.markdown("""
     
     /* Header styling */
     h1 {
-        color: #1f1f1f;
+        color: #ffffff;
+        background-color: #2d5aa8;
         font-size: 2.5rem;
         font-weight: 600;
         margin-bottom: 0.5rem;
+        padding: 1.5rem;
+        border-radius: 8px;
     }
     
     h2 {
-        color: #2d5aa8;
+        color: #ffffff;
+        background-color: #2d5aa8;
         font-size: 1.8rem;
         font-weight: 600;
         margin-top: 1.5rem;
         margin-bottom: 1rem;
+        padding: 1rem;
+        border-radius: 6px;
     }
     
     h3 {
-        color: #1f1f1f;
+        color: #2d5aa8;
         font-size: 1.3rem;
-        font-weight: 500;
+        font-weight: 600;
         margin-top: 1rem;
     }
     
