@@ -23,27 +23,21 @@ st.markdown("""
     /* Header styling */
     h1 {
         color: #ffffff;
-        background-color: #2d5aa8;
         font-size: 2.5rem;
         font-weight: 600;
-        margin-bottom: 0.5rem;
-        padding: 1.5rem;
-        border-radius: 8px;
+        margin-bottom: 1rem;
     }
     
     h2 {
         color: #ffffff;
-        background-color: #2d5aa8;
         font-size: 1.8rem;
         font-weight: 600;
         margin-top: 1.5rem;
         margin-bottom: 1rem;
-        padding: 1rem;
-        border-radius: 6px;
     }
     
     h3 {
-        color: #2d5aa8;
+        color: #ffffff;
         font-size: 1.3rem;
         font-weight: 600;
         margin-top: 1rem;
