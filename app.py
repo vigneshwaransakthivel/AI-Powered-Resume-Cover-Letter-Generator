@@ -12,15 +12,81 @@ st.set_page_config(
     initial_sidebar_state="expanded"
 )
 
-# Custom CSS for professional styling
+# Professional CSS styling
 st.markdown("""
     <style>
+    /* Main container styling */
     .main {
-        padding-top: 2rem;
+        padding: 2rem 3rem;
     }
-    .stTabs [data-baseweb="tab-list"] button {
-        font-size: 1.1rem;
-        padding: 0.5rem 1rem;
+    
+    /* Header styling */
+    h1 {
+        color: #1f1f1f;
+        font-size: 2.5rem;
+        font-weight: 600;
+        margin-bottom: 0.5rem;
+    }
+    
+    h2 {
+        color: #2d5aa8;
+        font-size: 1.8rem;
+        font-weight: 600;
+        margin-top: 1.5rem;
+        margin-bottom: 1rem;
+    }
+    
+    h3 {
+        color: #1f1f1f;
+        font-size: 1.3rem;
+        font-weight: 500;
+        margin-top: 1rem;
+    }
+    
+    /* Text styling */
+    body {
+        font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        color: #333;
+        line-height: 1.6;
+    }
+    
+    /* Sidebar styling */
+    .css-1lcbmhc {
+        padding: 2rem 1rem;
+    }
+    
+    /* Button styling */
+    .stButton > button {
+        background-color: #2d5aa8;
+        color: white;
+        font-weight: 500;
+        padding: 0.5rem 1.5rem;
+        border-radius: 4px;
+        border: none;
+        transition: background-color 0.3s;
+    }
+    
+    .stButton > button:hover {
+        background-color: #1e3f7a;
+    }
+    
+    /* Radio button styling */
+    .stRadio > label {
+        font-size: 1rem;
+        color: #1f1f1f;
+        margin: 0.5rem 0;
+    }
+    
+    /* Info box styling */
+    .stInfo {
+        background-color: #e3f2fd;
+        border-left: 4px solid #2d5aa8;
+    }
+    
+    /* Container divider */
+    .divider {
+        border-bottom: 2px solid #e0e0e0;
+        margin: 2rem 0;
     }
     </style>
     """, unsafe_allow_html=True)
@@ -30,64 +96,78 @@ if 'page' not in st.session_state:
     st.session_state.page = 'home'
 
 
-def set_page(page_name):
-    st.session_state.page = page_name
-
-
 # Sidebar Navigation
 with st.sidebar:
-    st.title("Resume Generator")
-    st.write("---")
+    st.markdown("## Resume Generator")
+    st.markdown("---")
     
     page = st.radio(
-        "Navigation",
-        ["Home", "User Information", "Generate Resume", "Generate Cover Letter", "Download Documents"],
-        label_visibility="collapsed"
+        "Select a section:",
+        ["Home", "User Information", "Generate Resume", "Generate Cover Letter", "Download Documents"]
     )
 
-# Main Content
-st.title("AI-Powered Resume & Cover Letter Generator")
-
+# Page routing
 if page == "Home":
-    st.write("### Welcome to the Resume & Cover Letter Generator")
-    st.write("""
-    This application helps you create professional resumes and personalized cover letters 
-    using Artificial Intelligence powered by Google's Gemini API.
+    st.title("AI-Powered Resume & Cover Letter Generator")
     
-    **Features:**
-    - Collect your personal information, education, skills, and experience
-    - AI-powered resume and cover letter generation
-    - Skill-based recommendations for your target role
-    - Three professional resume templates to choose from
-    - Download resumes and cover letters as PDF or Word documents
+    st.markdown("""
+    Welcome to your professional resume and cover letter creation platform.
+    This application leverages Artificial Intelligence to help you build compelling 
+    career documents tailored to your target positions.
+    """)
     
-    **Getting Started:**
-    1. Navigate to "User Information" and fill in your details
-    2. Generate your resume with AI
-    3. Create a personalized cover letter
-    4. Review suggestions and download your documents
+    col1, col2 = st.columns(2)
     
-    Choose a section from the sidebar to begin.
+    with col1:
+        st.markdown("### Key Features")
+        st.markdown("""
+        - **Easy Input**: Provide your information through organized forms
+        - **AI Generation**: Powered by Google's Gemini API
+        - **Smart Suggestions**: Skill recommendations for your target role
+        - **Multiple Templates**: Choose from professional resume designs
+        - **Multiple Formats**: Export as PDF or Word documents
+        """)
+    
+    with col2:
+        st.markdown("### How It Works")
+        st.markdown("""
+        1. **Enter Information**: Fill in your personal details, education, and experience
+        2. **Generate Content**: AI creates professional resume and cover letter
+        3. **Review & Edit**: Check the generated content and make adjustments
+        4. **Get Recommendations**: Receive suggestions for skill improvement
+        5. **Download**: Export your documents in your preferred format
+        """)
+    
+    st.markdown("---")
+    st.markdown("### Getting Started")
+    st.markdown("""
+    Begin by navigating to **User Information** in the sidebar to enter your details.
     """)
 
 elif page == "User Information":
-    st.write("### User Information")
+    st.title("User Information")
     st.info("This section will be completed in Milestone 3")
-    st.write("Here you will provide your personal details, education, skills, experience, and target role.")
+    st.markdown("""
+    Here you will provide your personal details, education, skills, experience, and target role.
+    """)
 
 elif page == "Generate Resume":
-    st.write("### Generate Resume")
+    st.title("Generate Resume")
     st.info("This section will be completed in Milestone 5")
-    st.write("Here you will generate your professional resume using AI.")
+    st.markdown("""
+    Here you will generate your professional resume using AI.
+    """)
 
 elif page == "Generate Cover Letter":
-    st.write("### Generate Cover Letter")
+    st.title("Generate Cover Letter")
     st.info("This section will be completed in Milestone 6")
-    st.write("Here you will generate your personalized cover letter using AI.")
+    st.markdown("""
+    Here you will generate your personalized cover letter using AI.
+    """)
 
 elif page == "Download Documents":
-    st.write("### Download Documents")
+    st.title("Download Documents")
     st.info("This section will be completed in Milestone 9")
-    st.write("Here you will download your resume and cover letter as PDF or Word documents.")
-
-st.write("---")
+    st.markdown("""
+    Here you will download your resume and cover letter as PDF or Word documents.
+    """)
