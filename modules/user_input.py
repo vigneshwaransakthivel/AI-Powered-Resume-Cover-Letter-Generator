@@ -4,20 +4,77 @@ Handles collection and validation of user information
 """
 
 import streamlit as st
+from modules.database import ResumeDatabase
+
+# Initialize database
+db = ResumeDatabase()
 
 
 def initialize_session_state():
     """Initialize all session state variables for user data"""
     if 'user_data' not in st.session_state:
+        # Load from database
+        db_data = db.get_all_data()
+        
+        # Convert database skill lists to lists of skill names
+        technical_skills = [skill['skill_name'] for skill in db_data['skills']['technical']]
+        soft_skills = [skill['skill_name'] for skill in db_data['skills']['soft']]
+        
+        # Convert education list to match old format
+        education_list = []
+        for edu in db_data['education']:
+            education_list.append({
+                'id': edu['id'],
+                'degree': edu['degree'],
+                'institution': edu['institution'],
+                'field': edu['field'],
+                'graduation_year': edu['graduation_year'],
+                'gpa': edu['gpa']
+            })
+        
+        # Convert experience list
+        experience_list = []
+        for exp in db_data['experience']:
+            experience_list.append({
+                'id': exp['id'],
+                'job_title': exp['job_title'],
+                'company': exp['company'],
+                'start_date': exp['start_date'],
+                'end_date': exp['end_date'],
+                'description': exp['description']
+            })
+        
+        # Convert projects list
+        projects_list = []
+        for proj in db_data['projects']:
+            projects_list.append({
+                'id': proj['id'],
+                'name': proj['name'],
+                'technologies': proj['technologies'],
+                'description': proj['description'],
+                'link': proj['link']
+            })
+        
+        # Convert certifications list
+        certs_list = []
+        for cert in db_data['certifications']:
+            certs_list.append({
+                'id': cert['id'],
+                'name': cert['name'],
+                'issuer': cert['issuer'],
+                'date': cert['date'],
+                'link': cert['link']
+            })
+        
         st.session_state.user_data = {
-            'personal': {},
-            'education': [],
-            'skills': {'technical': [], 'soft': []},
-            'experience': [],
-            'projects': [],
-            'certifications': [],
-            'target_role': '',
-            'target_company': ''
+            'personal': db_data['personal'],
+            'education': education_list,
+            'skills': {'technical': technical_skills, 'soft': soft_skills},
+            'experience': experience_list,
+            'projects': projects_list,
+            'certifications': certs_list,
+            'target_role': db_data['target_position'].get('target_role', ''),
+            'target_company': db_data['target_position'].get('target_company', '')
         }
 
 
@@ -62,7 +119,7 @@ def collect_personal_info():
         )
     
     if st.button("Save Personal Information", key="save_personal"):
-        st.session_state.user_data['personal'] = {
+        personal_data = {
             'name': name,
             'email': email,
             'phone': phone,
@@ -70,7 +127,13 @@ def collect_personal_info():
             'linkedin': linkedin,
             'portfolio': portfolio
         }
-        st.success("Personal information saved!")
+        
+        # Save to database
+        db.save_personal_info(personal_data)
+        
+        # Update session state
+        st.session_state.user_data['personal'] = personal_data
+        st.success("Personal information saved to database!")
 
 
 def collect_education():
@@ -118,8 +181,13 @@ def collect_education():
                 'graduation_year': graduation_year,
                 'gpa': gpa if gpa else 'N/A'
             }
+            
+            # Save to database
+            db.add_education(new_education)
+            
+            # Update session state
             st.session_state.user_data['education'].append(new_education)
-            st.success("Education entry added!")
+            st.success("Education entry added and saved to database!")
             st.rerun()
         else:
             st.error("Please fill in all required fields (Degree, Institution, Field, Year)")
@@ -131,8 +199,11 @@ def collect_education():
                 st.write(f"**Field of Study:** {edu['field']}")
                 st.write(f"**GPA:** {edu['gpa']}")
                 if st.button("Remove", key=f"remove_edu_{idx}"):
+                    edu_id = edu.get('id')
+                    if edu_id:
+                        db.delete_education(edu_id)
                     st.session_state.user_data['education'].pop(idx)
-                    st.success("Education entry removed!")
+                    st.success("Education entry removed and deleted from database!")
                     st.rerun()
 
 
@@ -151,21 +222,29 @@ def collect_skills():
         )
         if st.button("Add Technical Skill", key="add_tech_skill"):
             if tech_skill and tech_skill not in st.session_state.user_data['skills']['technical']:
-                st.session_state.user_data['skills']['technical'].append(tech_skill)
-                st.success(f"Added: {tech_skill}")
-                st.rerun()
+                # Save to database
+                if db.add_skill(tech_skill, 'technical'):
+                    st.session_state.user_data['skills']['technical'].append(tech_skill)
+                    st.success(f"Added: {tech_skill} (saved to database)")
+                    st.rerun()
+                else:
+                    st.warning("Skill already exists in database")
             elif tech_skill in st.session_state.user_data['skills']['technical']:
                 st.warning("This skill is already added")
         
         if st.session_state.user_data['skills']['technical']:
             st.write("**Current Technical Skills:**")
-            for skill in st.session_state.user_data['skills']['technical']:
+            # Reload from database to get IDs
+            db_skills = db.get_skills('technical')
+            for db_skill in db_skills:
                 col_skill, col_remove = st.columns([0.8, 0.2])
                 with col_skill:
-                    st.write(f"• {skill}")
+                    st.write(f"• {db_skill['skill_name']}")
                 with col_remove:
-                    if st.button("Remove", key=f"remove_tech_{skill}"):
-                        st.session_state.user_data['skills']['technical'].remove(skill)
+                    if st.button("Remove", key=f"remove_tech_{db_skill['id']}"):
+                        db.delete_skill(db_skill['id'])
+                        st.session_state.user_data['skills']['technical'].remove(db_skill['skill_name'])
+                        st.success("Skill removed from database!")
                         st.rerun()
     
     with col2:
@@ -177,21 +256,29 @@ def collect_skills():
         )
         if st.button("Add Soft Skill", key="add_soft_skill"):
             if soft_skill and soft_skill not in st.session_state.user_data['skills']['soft']:
-                st.session_state.user_data['skills']['soft'].append(soft_skill)
-                st.success(f"Added: {soft_skill}")
-                st.rerun()
+                # Save to database
+                if db.add_skill(soft_skill, 'soft'):
+                    st.session_state.user_data['skills']['soft'].append(soft_skill)
+                    st.success(f"Added: {soft_skill} (saved to database)")
+                    st.rerun()
+                else:
+                    st.warning("Skill already exists in database")
             elif soft_skill in st.session_state.user_data['skills']['soft']:
                 st.warning("This skill is already added")
         
         if st.session_state.user_data['skills']['soft']:
             st.write("**Current Soft Skills:**")
-            for skill in st.session_state.user_data['skills']['soft']:
+            # Reload from database to get IDs
+            db_skills = db.get_skills('soft')
+            for db_skill in db_skills:
                 col_skill, col_remove = st.columns([0.8, 0.2])
                 with col_skill:
-                    st.write(f"• {skill}")
+                    st.write(f"• {db_skill['skill_name']}")
                 with col_remove:
-                    if st.button("Remove", key=f"remove_soft_{skill}"):
-                        st.session_state.user_data['skills']['soft'].remove(skill)
+                    if st.button("Remove", key=f"remove_soft_{db_skill['id']}"):
+                        db.delete_skill(db_skill['id'])
+                        st.session_state.user_data['skills']['soft'].remove(db_skill['skill_name'])
+                        st.success("Skill removed from database!")
                         st.rerun()
 
 
@@ -241,8 +328,13 @@ def collect_experience():
                 'end_date': end_date,
                 'description': description
             }
+            
+            # Save to database
+            db.add_experience(new_experience)
+            
+            # Update session state
             st.session_state.user_data['experience'].append(new_experience)
-            st.success("Experience entry added!")
+            st.success("Experience entry added and saved to database!")
             st.rerun()
         else:
             st.error("Please fill in all required fields")
@@ -253,8 +345,11 @@ def collect_experience():
             with st.expander(f"{exp['job_title']} at {exp['company']} ({exp['start_date']} - {exp['end_date']})"):
                 st.write(f"**Description:**\n{exp['description']}")
                 if st.button("Remove", key=f"remove_exp_{idx}"):
+                    exp_id = exp.get('id')
+                    if exp_id:
+                        db.delete_experience(exp_id)
                     st.session_state.user_data['experience'].pop(idx)
-                    st.success("Experience entry removed!")
+                    st.success("Experience entry removed and deleted from database!")
                     st.rerun()
 
 
@@ -299,8 +394,13 @@ def collect_projects():
                 'description': description,
                 'link': project_link if project_link else 'N/A'
             }
+            
+            # Save to database
+            db.add_project(new_project)
+            
+            # Update session state
             st.session_state.user_data['projects'].append(new_project)
-            st.success("Project added!")
+            st.success("Project added and saved to database!")
             st.rerun()
         else:
             st.error("Please fill in project name, technologies, and description")
@@ -312,8 +412,11 @@ def collect_projects():
                 st.write(f"**Description:**\n{proj['description']}")
                 st.write(f"**Link:** {proj['link']}")
                 if st.button("Remove", key=f"remove_proj_{idx}"):
+                    proj_id = proj.get('id')
+                    if proj_id:
+                        db.delete_project(proj_id)
                     st.session_state.user_data['projects'].pop(idx)
-                    st.success("Project removed!")
+                    st.success("Project removed and deleted from database!")
                     st.rerun()
 
 
@@ -355,8 +458,13 @@ def collect_certifications():
                 'date': issue_date,
                 'link': cert_link if cert_link else 'N/A'
             }
+            
+            # Save to database
+            db.add_certification(new_cert)
+            
+            # Update session state
             st.session_state.user_data['certifications'].append(new_cert)
-            st.success("Certification added!")
+            st.success("Certification added and saved to database!")
             st.rerun()
         else:
             st.error("Please fill in certification name, issuer, and date")
@@ -367,8 +475,11 @@ def collect_certifications():
             with st.expander(f"{cert['name']} - {cert['issuer']} ({cert['date']})"):
                 st.write(f"**Link:** {cert['link']}")
                 if st.button("Remove", key=f"remove_cert_{idx}"):
+                    cert_id = cert.get('id')
+                    if cert_id:
+                        db.delete_certification(cert_id)
                     st.session_state.user_data['certifications'].pop(idx)
-                    st.success("Certification removed!")
+                    st.success("Certification removed and deleted from database!")
                     st.rerun()
 
 
@@ -396,8 +507,17 @@ def collect_target_role():
     
     if st.button("Save Target Position", key="save_target"):
         if target_role:
+            target_data = {
+                'target_role': target_role,
+                'target_company': target_company
+            }
+            
+            # Save to database
+            db.save_target_position(target_data)
+            
+            # Update session state
             st.session_state.user_data['target_role'] = target_role
             st.session_state.user_data['target_company'] = target_company
-            st.success("Target position saved!")
+            st.success("Target position saved to database!")
         else:
             st.error("Please enter a target job role")

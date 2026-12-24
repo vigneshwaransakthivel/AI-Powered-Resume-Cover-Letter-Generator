@@ -50,6 +50,10 @@ htmlcov/
 # Streamlit
 .streamlit/
 
+# Database
+resume_data.db
+*.db
+
 # OS
 Thumbs.db
 .DS_Store
