@@ -8,7 +8,6 @@ import streamlit as st
 # Page Configuration
 st.set_page_config(
     page_title="Resume & Cover Letter Generator",
-    page_icon="📄",
     layout="wide",
     initial_sidebar_state="expanded"
 )
@@ -37,7 +36,7 @@ def set_page(page_name):
 
 # Sidebar Navigation
 with st.sidebar:
-    st.title("📄 Resume Generator")
+    st.title("Resume Generator")
     st.write("---")
     
     page = st.radio(
@@ -56,11 +55,11 @@ if page == "Home":
     using Artificial Intelligence powered by Google's Gemini API.
     
     **Features:**
-    - 📝 Collect your personal information, education, skills, and experience
-    - 🤖 AI-powered resume and cover letter generation
-    - 💡 Skill-based recommendations for your target role
-    - 📋 Three professional resume templates to choose from
-    - 📥 Download resumes and cover letters as PDF or Word documents
+    - Collect your personal information, education, skills, and experience
+    - AI-powered resume and cover letter generation
+    - Skill-based recommendations for your target role
+    - Three professional resume templates to choose from
+    - Download resumes and cover letters as PDF or Word documents
     
     **Getting Started:**
     1. Navigate to "User Information" and fill in your details
@@ -68,7 +67,7 @@ if page == "Home":
     3. Create a personalized cover letter
     4. Review suggestions and download your documents
     
-    Let's get started! Choose a section from the sidebar to begin.
+    Choose a section from the sidebar to begin.
     """)
 
 elif page == "User Information":
@@ -92,4 +91,3 @@ elif page == "Download Documents":
     st.write("Here you will download your resume and cover letter as PDF or Word documents.")
 
 st.write("---")
-st.caption("AI-Powered Resume & Cover Letter Generator | Wyntrix Innovations Internship Project")
