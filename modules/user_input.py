@@ -289,20 +289,23 @@ def collect_education():
                 st.caption(f"{edu['field']} | GPA: {edu['gpa']}")
             
             with col_actions:
-                if st.button("Edit", key=f"edit_edu_{edu['id']}", use_container_width=True):
-                    st.session_state.edit_mode_education = True
-                    st.session_state.editing_id_education = edu['id']
-                    st.rerun()
-                
-                if st.button("Delete", key=f"delete_edu_{edu['id']}", use_container_width=True):
-                    if db.delete_education(edu['id']):
-                        st.session_state.user_data['education'] = [
-                            e for e in st.session_state.user_data['education'] if e['id'] != edu['id']
-                        ]
-                        st.success("Education entry deleted!")
+                col_edit, col_delete = st.columns(2)
+                with col_edit:
+                    if st.button(":material/edit:", key=f"edit_edu_{edu['id']}", use_container_width=True, help="Edit this education entry"):
+                        st.session_state.edit_mode_education = True
+                        st.session_state.editing_id_education = edu['id']
                         st.rerun()
-                    else:
-                        st.error("Failed to delete education entry.")
+                
+                with col_delete:
+                    if st.button(":material/delete:", key=f"delete_edu_{edu['id']}", use_container_width=True, help="Delete this education entry"):
+                        if db.delete_education(edu['id']):
+                            st.session_state.user_data['education'] = [
+                                e for e in st.session_state.user_data['education'] if e['id'] != edu['id']
+                            ]
+                            st.success("Education entry deleted!")
+                            st.rerun()
+                        else:
+                            st.error("Failed to delete education entry.")
 
 
 def collect_skills():
@@ -387,12 +390,12 @@ def collect_skills():
                 with col_actions:
                     col_edit, col_delete = st.columns(2)
                     with col_edit:
-                        if st.button("Edit", key=f"edit_tech_{db_skill['id']}", use_container_width=True):
+                        if st.button(":material/edit:", key=f"edit_tech_{db_skill['id']}", use_container_width=True, help="Edit this technical skill"):
                             st.session_state.edit_mode_tech_skills = True
                             st.session_state.editing_id_tech_skills = db_skill['id']
                             st.rerun()
                     with col_delete:
-                        if st.button("Delete", key=f"delete_tech_{db_skill['id']}", use_container_width=True):
+                        if st.button(":material/delete:", key=f"delete_tech_{db_skill['id']}", use_container_width=True, help="Delete this technical skill"):
                             if db.delete_skill(db_skill['id']):
                                 st.session_state.user_data['skills']['technical'].remove(db_skill['skill_name'])
                                 st.success("Technical skill removed from database!")
@@ -467,12 +470,12 @@ def collect_skills():
                 with col_actions:
                     col_edit, col_delete = st.columns(2)
                     with col_edit:
-                        if st.button("Edit", key=f"edit_soft_{db_skill['id']}", use_container_width=True):
+                        if st.button(":material/edit:", key=f"edit_soft_{db_skill['id']}", use_container_width=True, help="Edit this soft skill"):
                             st.session_state.edit_mode_soft_skills = True
                             st.session_state.editing_id_soft_skills = db_skill['id']
                             st.rerun()
                     with col_delete:
-                        if st.button("Delete", key=f"delete_soft_{db_skill['id']}", use_container_width=True):
+                        if st.button(":material/delete:", key=f"delete_soft_{db_skill['id']}", use_container_width=True, help="Delete this soft skill"):
                             if db.delete_skill(db_skill['id']):
                                 st.session_state.user_data['skills']['soft'].remove(db_skill['skill_name'])
                                 st.success("Soft skill removed from database!")
@@ -582,20 +585,23 @@ def collect_experience():
                 st.write(exp['description'][:100] + "..." if len(exp['description']) > 100 else exp['description'])
             
             with col_actions:
-                if st.button("Edit", key=f"edit_exp_{exp['id']}", use_container_width=True):
-                    st.session_state.edit_mode_experience = True
-                    st.session_state.editing_id_experience = exp['id']
-                    st.rerun()
-                
-                if st.button("Delete", key=f"delete_exp_{exp['id']}", use_container_width=True):
-                    if db.delete_experience(exp['id']):
-                        st.session_state.user_data['experience'] = [
-                            e for e in st.session_state.user_data['experience'] if e['id'] != exp['id']
-                        ]
-                        st.success("Experience entry deleted!")
+                col_edit, col_delete = st.columns(2)
+                with col_edit:
+                    if st.button(":material/edit:", key=f"edit_exp_{exp['id']}", use_container_width=True, help="Edit this experience entry"):
+                        st.session_state.edit_mode_experience = True
+                        st.session_state.editing_id_experience = exp['id']
                         st.rerun()
-                    else:
-                        st.error("Failed to delete experience entry.")
+                
+                with col_delete:
+                    if st.button(":material/delete:", key=f"delete_exp_{exp['id']}", use_container_width=True, help="Delete this experience entry"):
+                        if db.delete_experience(exp['id']):
+                            st.session_state.user_data['experience'] = [
+                                e for e in st.session_state.user_data['experience'] if e['id'] != exp['id']
+                            ]
+                            st.success("Experience entry deleted!")
+                            st.rerun()
+                        else:
+                            st.error("Failed to delete experience entry.")
 
 
 def collect_projects():
@@ -694,20 +700,23 @@ def collect_projects():
                 st.write(proj['description'][:100] + "..." if len(proj['description']) > 100 else proj['description'])
             
             with col_actions:
-                if st.button("Edit", key=f"edit_proj_{proj['id']}", use_container_width=True):
-                    st.session_state.edit_mode_projects = True
-                    st.session_state.editing_id_projects = proj['id']
-                    st.rerun()
-                
-                if st.button("Delete", key=f"delete_proj_{proj['id']}", use_container_width=True):
-                    if db.delete_project(proj['id']):
-                        st.session_state.user_data['projects'] = [
-                            p for p in st.session_state.user_data['projects'] if p['id'] != proj['id']
-                        ]
-                        st.success("Project deleted!")
+                col_edit, col_delete = st.columns(2)
+                with col_edit:
+                    if st.button(":material/edit:", key=f"edit_proj_{proj['id']}", use_container_width=True, help="Edit this project"):
+                        st.session_state.edit_mode_projects = True
+                        st.session_state.editing_id_projects = proj['id']
                         st.rerun()
-                    else:
-                        st.error("Failed to delete project.")
+                
+                with col_delete:
+                    if st.button(":material/delete:", key=f"delete_proj_{proj['id']}", use_container_width=True, help="Delete this project"):
+                        if db.delete_project(proj['id']):
+                            st.session_state.user_data['projects'] = [
+                                p for p in st.session_state.user_data['projects'] if p['id'] != proj['id']
+                            ]
+                            st.success("Project deleted!")
+                            st.rerun()
+                        else:
+                            st.error("Failed to delete project.")
 
 
 def collect_certifications():
@@ -804,20 +813,23 @@ def collect_certifications():
                     st.write(f"Link: {cert['link']}")
             
             with col_actions:
-                if st.button("Edit", key=f"edit_cert_{cert['id']}", use_container_width=True):
-                    st.session_state.edit_mode_certifications = True
-                    st.session_state.editing_id_certifications = cert['id']
-                    st.rerun()
-                
-                if st.button("Delete", key=f"delete_cert_{cert['id']}", use_container_width=True):
-                    if db.delete_certification(cert['id']):
-                        st.session_state.user_data['certifications'] = [
-                            c for c in st.session_state.user_data['certifications'] if c['id'] != cert['id']
-                        ]
-                        st.success("Certification deleted!")
+                col_edit, col_delete = st.columns(2)
+                with col_edit:
+                    if st.button(":material/edit:", key=f"edit_cert_{cert['id']}", use_container_width=True, help="Edit this certification"):
+                        st.session_state.edit_mode_certifications = True
+                        st.session_state.editing_id_certifications = cert['id']
                         st.rerun()
-                    else:
-                        st.error("Failed to delete certification.")
+                
+                with col_delete:
+                    if st.button(":material/delete:", key=f"delete_cert_{cert['id']}", use_container_width=True, help="Delete this certification"):
+                        if db.delete_certification(cert['id']):
+                            st.session_state.user_data['certifications'] = [
+                                c for c in st.session_state.user_data['certifications'] if c['id'] != cert['id']
+                            ]
+                            st.success("Certification deleted!")
+                            st.rerun()
+                        else:
+                            st.error("Failed to delete certification.")
 
 
 def collect_target_role():
