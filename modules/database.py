@@ -280,6 +280,26 @@ class ResumeDatabase:
             print(f"Error retrieving skills: {e}")
             return []
     
+    def update_skill(self, skill_id, skill_name, skill_type):
+        """Update skill"""
+        try:
+            conn = self.get_connection()
+            cursor = conn.cursor()
+            cursor.execute('''
+                UPDATE skills 
+                SET skill_name=?
+                WHERE id=?
+            ''', (skill_name, skill_id))
+            conn.commit()
+            conn.close()
+            return True
+        except sqlite3.IntegrityError:
+            # Skill name already exists
+            return False
+        except Exception as e:
+            print(f"Error updating skill: {e}")
+            return False
+    
     def delete_skill(self, skill_id):
         """Delete skill"""
         try:

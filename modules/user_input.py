@@ -86,6 +86,14 @@ def initialize_session_state():
         st.session_state.edit_mode_education = False
         st.session_state.editing_id_education = None
     
+    if 'edit_mode_tech_skills' not in st.session_state:
+        st.session_state.edit_mode_tech_skills = False
+        st.session_state.editing_id_tech_skills = None
+    
+    if 'edit_mode_soft_skills' not in st.session_state:
+        st.session_state.edit_mode_soft_skills = False
+        st.session_state.editing_id_soft_skills = None
+    
     if 'edit_mode_experience' not in st.session_state:
         st.session_state.edit_mode_experience = False
         st.session_state.editing_id_experience = None
@@ -277,7 +285,7 @@ def collect_education():
             col_entry, col_actions = st.columns([0.75, 0.25])
             
             with col_entry:
-                st.write(f"🎓 **{edu['degree']}** from {edu['institution']} ({edu['graduation_year']})")
+                st.write(f"**{edu['degree']}** from {edu['institution']} ({edu['graduation_year']})")
                 st.caption(f"{edu['field']} | GPA: {edu['gpa']}")
             
             with col_actions:
@@ -298,78 +306,179 @@ def collect_education():
 
 
 def collect_skills():
-    """Collect technical and soft skills"""
+    """Collect technical and soft skills with click-to-edit"""
     st.markdown("## Skills")
+    
+    # Initialize edit state if needed
+    if 'edit_mode_tech_skills' not in st.session_state:
+        st.session_state.edit_mode_tech_skills = False
+        st.session_state.editing_id_tech_skills = None
+    
+    if 'edit_mode_soft_skills' not in st.session_state:
+        st.session_state.edit_mode_soft_skills = False
+        st.session_state.editing_id_soft_skills = None
     
     col1, col2 = st.columns(2)
     
     with col1:
         st.markdown("### Technical Skills")
+        
+        # Input field
         tech_skill = st.text_input(
             "Add a technical skill",
             placeholder="e.g., Python, Java, React",
             key="tech_skill_input"
         )
-        if st.button("Add Technical Skill", key="add_tech_skill"):
-            if tech_skill and tech_skill not in st.session_state.user_data['skills']['technical']:
-                # Save to database
-                if db.add_skill(tech_skill, 'technical'):
-                    st.session_state.user_data['skills']['technical'].append(tech_skill)
-                    st.success(f"Added: {tech_skill} (saved to database)")
-                    st.rerun()
-                else:
-                    st.warning("Skill already exists in database")
-            elif tech_skill in st.session_state.user_data['skills']['technical']:
-                st.warning("This skill is already added")
         
+        # Button row
+        col_btn1, col_btn2 = st.columns(2)
+        
+        with col_btn1:
+            button_label = "Update Technical Skill" if st.session_state.edit_mode_tech_skills else "Add Technical Skill"
+            if st.button(button_label, key="add_tech_skill"):
+                if tech_skill:
+                    if st.session_state.edit_mode_tech_skills:
+                        # Update existing
+                        if db.update_skill(st.session_state.editing_id_tech_skills, tech_skill, 'technical'):
+                            # Update in session
+                            for idx, skill in enumerate(st.session_state.user_data['skills']['technical']):
+                                # Find the old skill by ID and replace it
+                                db_skills = db.get_skills('technical')
+                                for db_skill in db_skills:
+                                    if db_skill['id'] == st.session_state.editing_id_tech_skills:
+                                        st.session_state.user_data['skills']['technical'][idx] = tech_skill
+                                        break
+                                break
+                            st.session_state.edit_mode_tech_skills = False
+                            st.session_state.editing_id_tech_skills = None
+                            st.success("Technical skill updated!")
+                            st.rerun()
+                        else:
+                            st.error("Skill name already exists. Please use a different name.")
+                    else:
+                        # Add new
+                        if db.add_skill(tech_skill, 'technical'):
+                            st.session_state.user_data['skills']['technical'].append(tech_skill)
+                            st.success(f"Added: {tech_skill} (saved to database)")
+                            st.rerun()
+                        else:
+                            st.warning("This skill already exists in database")
+                else:
+                    st.error("Please enter a skill name")
+        
+        with col_btn2:
+            if st.session_state.edit_mode_tech_skills:
+                if st.button("Cancel Edit", key="cancel_tech_skill"):
+                    st.session_state.edit_mode_tech_skills = False
+                    st.session_state.editing_id_tech_skills = None
+                    st.rerun()
+        
+        # Display saved entries
         if st.session_state.user_data['skills']['technical']:
-            st.write("**Current Technical Skills:**")
+            st.write("**Saved Technical Skills:**")
             # Reload from database to get IDs
             db_skills = db.get_skills('technical')
             for db_skill in db_skills:
-                col_skill, col_remove = st.columns([0.8, 0.2])
-                with col_skill:
-                    st.write(f"• {db_skill['skill_name']}")
-                with col_remove:
-                    if st.button("Remove", key=f"remove_tech_{db_skill['id']}"):
-                        db.delete_skill(db_skill['id'])
-                        st.session_state.user_data['skills']['technical'].remove(db_skill['skill_name'])
-                        st.success("Skill removed from database!")
-                        st.rerun()
+                col_entry, col_actions = st.columns([0.75, 0.25])
+                
+                with col_entry:
+                    st.write(db_skill['skill_name'])
+                
+                with col_actions:
+                    col_edit, col_delete = st.columns(2)
+                    with col_edit:
+                        if st.button("Edit", key=f"edit_tech_{db_skill['id']}", use_container_width=True):
+                            st.session_state.edit_mode_tech_skills = True
+                            st.session_state.editing_id_tech_skills = db_skill['id']
+                            st.rerun()
+                    with col_delete:
+                        if st.button("Delete", key=f"delete_tech_{db_skill['id']}", use_container_width=True):
+                            if db.delete_skill(db_skill['id']):
+                                st.session_state.user_data['skills']['technical'].remove(db_skill['skill_name'])
+                                st.success("Technical skill removed from database!")
+                                st.rerun()
+                            else:
+                                st.error("Failed to delete skill.")
     
     with col2:
         st.markdown("### Soft Skills")
+        
+        # Input field
         soft_skill = st.text_input(
             "Add a soft skill",
             placeholder="e.g., Leadership, Communication",
             key="soft_skill_input"
         )
-        if st.button("Add Soft Skill", key="add_soft_skill"):
-            if soft_skill and soft_skill not in st.session_state.user_data['skills']['soft']:
-                # Save to database
-                if db.add_skill(soft_skill, 'soft'):
-                    st.session_state.user_data['skills']['soft'].append(soft_skill)
-                    st.success(f"Added: {soft_skill} (saved to database)")
-                    st.rerun()
-                else:
-                    st.warning("Skill already exists in database")
-            elif soft_skill in st.session_state.user_data['skills']['soft']:
-                st.warning("This skill is already added")
         
+        # Button row
+        col_btn1, col_btn2 = st.columns(2)
+        
+        with col_btn1:
+            button_label = "Update Soft Skill" if st.session_state.edit_mode_soft_skills else "Add Soft Skill"
+            if st.button(button_label, key="add_soft_skill"):
+                if soft_skill:
+                    if st.session_state.edit_mode_soft_skills:
+                        # Update existing
+                        if db.update_skill(st.session_state.editing_id_soft_skills, soft_skill, 'soft'):
+                            # Update in session
+                            for idx, skill in enumerate(st.session_state.user_data['skills']['soft']):
+                                # Find the old skill by ID and replace it
+                                db_skills = db.get_skills('soft')
+                                for db_skill in db_skills:
+                                    if db_skill['id'] == st.session_state.editing_id_soft_skills:
+                                        st.session_state.user_data['skills']['soft'][idx] = soft_skill
+                                        break
+                                break
+                            st.session_state.edit_mode_soft_skills = False
+                            st.session_state.editing_id_soft_skills = None
+                            st.success("Soft skill updated!")
+                            st.rerun()
+                        else:
+                            st.error("Skill name already exists. Please use a different name.")
+                    else:
+                        # Add new
+                        if db.add_skill(soft_skill, 'soft'):
+                            st.session_state.user_data['skills']['soft'].append(soft_skill)
+                            st.success(f"Added: {soft_skill} (saved to database)")
+                            st.rerun()
+                        else:
+                            st.warning("This skill already exists in database")
+                else:
+                    st.error("Please enter a skill name")
+        
+        with col_btn2:
+            if st.session_state.edit_mode_soft_skills:
+                if st.button("Cancel Edit", key="cancel_soft_skill"):
+                    st.session_state.edit_mode_soft_skills = False
+                    st.session_state.editing_id_soft_skills = None
+                    st.rerun()
+        
+        # Display saved entries
         if st.session_state.user_data['skills']['soft']:
-            st.write("**Current Soft Skills:**")
+            st.write("**Saved Soft Skills:**")
             # Reload from database to get IDs
             db_skills = db.get_skills('soft')
             for db_skill in db_skills:
-                col_skill, col_remove = st.columns([0.8, 0.2])
-                with col_skill:
-                    st.write(f"• {db_skill['skill_name']}")
-                with col_remove:
-                    if st.button("Remove", key=f"remove_soft_{db_skill['id']}"):
-                        db.delete_skill(db_skill['id'])
-                        st.session_state.user_data['skills']['soft'].remove(db_skill['skill_name'])
-                        st.success("Skill removed from database!")
-                        st.rerun()
+                col_entry, col_actions = st.columns([0.75, 0.25])
+                
+                with col_entry:
+                    st.write(db_skill['skill_name'])
+                
+                with col_actions:
+                    col_edit, col_delete = st.columns(2)
+                    with col_edit:
+                        if st.button("Edit", key=f"edit_soft_{db_skill['id']}", use_container_width=True):
+                            st.session_state.edit_mode_soft_skills = True
+                            st.session_state.editing_id_soft_skills = db_skill['id']
+                            st.rerun()
+                    with col_delete:
+                        if st.button("Delete", key=f"delete_soft_{db_skill['id']}", use_container_width=True):
+                            if db.delete_skill(db_skill['id']):
+                                st.session_state.user_data['skills']['soft'].remove(db_skill['skill_name'])
+                                st.success("Soft skill removed from database!")
+                                st.rerun()
+                            else:
+                                st.error("Failed to delete skill.")
 
 
 def collect_experience():
@@ -468,7 +577,7 @@ def collect_experience():
             col_entry, col_actions = st.columns([0.75, 0.25])
             
             with col_entry:
-                st.write(f"💼 **{exp['job_title']}** at {exp['company']}")
+                st.write(f"**{exp['job_title']}** at {exp['company']}")
                 st.caption(f"{exp['start_date']} - {exp['end_date']}")
                 st.write(exp['description'][:100] + "..." if len(exp['description']) > 100 else exp['description'])
             
@@ -580,7 +689,7 @@ def collect_projects():
             col_entry, col_actions = st.columns([0.75, 0.25])
             
             with col_entry:
-                st.write(f"🚀 **{proj['name']}**")
+                st.write(f"**{proj['name']}**")
                 st.caption(f"Technologies: {proj['technologies']}")
                 st.write(proj['description'][:100] + "..." if len(proj['description']) > 100 else proj['description'])
             
@@ -689,7 +798,7 @@ def collect_certifications():
             col_entry, col_actions = st.columns([0.75, 0.25])
             
             with col_entry:
-                st.write(f"🏆 **{cert['name']}**")
+                st.write(f"**{cert['name']}**")
                 st.caption(f"{cert['issuer']} - {cert['date']}")
                 if cert['link'] != 'N/A':
                     st.write(f"Link: {cert['link']}")
