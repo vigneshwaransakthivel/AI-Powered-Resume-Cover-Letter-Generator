@@ -216,6 +216,24 @@ class ResumeDatabase:
             print(f"Error retrieving education: {e}")
             return []
     
+    def update_education(self, education_id, data):
+        """Update education entry"""
+        try:
+            conn = self.get_connection()
+            cursor = conn.cursor()
+            cursor.execute('''
+                UPDATE education 
+                SET degree=?, institution=?, field=?, graduation_year=?, gpa=?, updated_at=CURRENT_TIMESTAMP
+                WHERE id=?
+            ''', (data['degree'], data['institution'], data['field'], 
+                  data['graduation_year'], data['gpa'], education_id))
+            conn.commit()
+            conn.close()
+            return True
+        except Exception as e:
+            print(f"Error updating education: {e}")
+            return False
+    
     def delete_education(self, education_id):
         """Delete education entry"""
         try:
@@ -307,6 +325,24 @@ class ResumeDatabase:
             print(f"Error retrieving experience: {e}")
             return []
     
+    def update_experience(self, experience_id, data):
+        """Update experience entry"""
+        try:
+            conn = self.get_connection()
+            cursor = conn.cursor()
+            cursor.execute('''
+                UPDATE experience 
+                SET job_title=?, company=?, start_date=?, end_date=?, description=?, updated_at=CURRENT_TIMESTAMP
+                WHERE id=?
+            ''', (data['job_title'], data['company'], data['start_date'], 
+                  data['end_date'], data['description'], experience_id))
+            conn.commit()
+            conn.close()
+            return True
+        except Exception as e:
+            print(f"Error updating experience: {e}")
+            return False
+    
     def delete_experience(self, experience_id):
         """Delete experience entry"""
         try:
@@ -351,6 +387,23 @@ class ResumeDatabase:
             print(f"Error retrieving projects: {e}")
             return []
     
+    def update_project(self, project_id, data):
+        """Update project entry"""
+        try:
+            conn = self.get_connection()
+            cursor = conn.cursor()
+            cursor.execute('''
+                UPDATE projects 
+                SET name=?, technologies=?, description=?, link=?, updated_at=CURRENT_TIMESTAMP
+                WHERE id=?
+            ''', (data['name'], data['technologies'], data['description'], data['link'], project_id))
+            conn.commit()
+            conn.close()
+            return True
+        except Exception as e:
+            print(f"Error updating project: {e}")
+            return False
+    
     def delete_project(self, project_id):
         """Delete project entry"""
         try:
@@ -394,6 +447,23 @@ class ResumeDatabase:
         except Exception as e:
             print(f"Error retrieving certifications: {e}")
             return []
+    
+    def update_certification(self, cert_id, data):
+        """Update certification entry"""
+        try:
+            conn = self.get_connection()
+            cursor = conn.cursor()
+            cursor.execute('''
+                UPDATE certifications 
+                SET name=?, issuer=?, date=?, link=?, updated_at=CURRENT_TIMESTAMP
+                WHERE id=?
+            ''', (data['name'], data['issuer'], data['date'], data['link'], cert_id))
+            conn.commit()
+            conn.close()
+            return True
+        except Exception as e:
+            print(f"Error updating certification: {e}")
+            return False
     
     def delete_certification(self, cert_id):
         """Delete certification entry"""

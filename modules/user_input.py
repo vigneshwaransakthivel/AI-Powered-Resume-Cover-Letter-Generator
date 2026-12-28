@@ -1,6 +1,6 @@
 """
 User Input Module
-Handles collection and validation of user information
+Handles collection and validation of user information with click-to-edit functionality
 """
 
 import streamlit as st
@@ -76,11 +76,41 @@ def initialize_session_state():
             'target_role': db_data['target_position'].get('target_role', ''),
             'target_company': db_data['target_position'].get('target_company', '')
         }
+    
+    # Initialize edit state tracking for each section
+    if 'edit_mode_personal' not in st.session_state:
+        st.session_state.edit_mode_personal = False
+        st.session_state.editing_id_personal = None
+    
+    if 'edit_mode_education' not in st.session_state:
+        st.session_state.edit_mode_education = False
+        st.session_state.editing_id_education = None
+    
+    if 'edit_mode_experience' not in st.session_state:
+        st.session_state.edit_mode_experience = False
+        st.session_state.editing_id_experience = None
+    
+    if 'edit_mode_projects' not in st.session_state:
+        st.session_state.edit_mode_projects = False
+        st.session_state.editing_id_projects = None
+    
+    if 'edit_mode_certifications' not in st.session_state:
+        st.session_state.edit_mode_certifications = False
+        st.session_state.editing_id_certifications = None
+    
+    if 'edit_mode_target' not in st.session_state:
+        st.session_state.edit_mode_target = False
+        st.session_state.editing_id_target = None
 
 
 def collect_personal_info():
-    """Collect personal information from user"""
+    """Collect personal information from user with click-to-edit"""
     st.markdown("## Personal Information")
+    
+    # Initialize edit state if needed
+    if 'edit_mode_personal' not in st.session_state:
+        st.session_state.edit_mode_personal = False
+        st.session_state.editing_id_personal = None
     
     col1, col2 = st.columns(2)
     
@@ -118,28 +148,48 @@ def collect_personal_info():
             key="personal_portfolio"
         )
     
-    if st.button("Save Personal Information", key="save_personal"):
-        personal_data = {
-            'name': name,
-            'email': email,
-            'phone': phone,
-            'location': location,
-            'linkedin': linkedin,
-            'portfolio': portfolio
-        }
-        
-        # Save to database
-        if db.save_personal_info(personal_data):
-            # Update session state only if save succeeded
-            st.session_state.user_data['personal'] = personal_data
-            st.success("Personal information saved to database!")
-        else:
-            st.error("Failed to save personal information. Please try again.")
+    # Button row
+    col_btn1, col_btn2 = st.columns(2)
+    
+    with col_btn1:
+        button_label = "Update Personal Information" if st.session_state.edit_mode_personal else "Save Personal Information"
+        if st.button(button_label, key="save_personal"):
+            personal_data = {
+                'name': name,
+                'email': email,
+                'phone': phone,
+                'location': location,
+                'linkedin': linkedin,
+                'portfolio': portfolio
+            }
+            
+            # Save to database
+            if db.save_personal_info(personal_data):
+                st.session_state.user_data['personal'] = personal_data
+                st.session_state.edit_mode_personal = False
+                st.session_state.editing_id_personal = None
+                st.success("Personal information saved to database!")
+                st.rerun()
+            else:
+                st.error("Failed to save personal information. Please try again.")
+    
+    with col_btn2:
+        if st.session_state.edit_mode_personal:
+            if st.button("Cancel Edit", key="cancel_personal"):
+                st.session_state.edit_mode_personal = False
+                st.session_state.editing_id_personal = None
+                st.session_state.user_data['personal'] = {}
+                st.rerun()
 
 
 def collect_education():
-    """Collect educational background"""
+    """Collect educational background with click-to-edit"""
     st.markdown("## Education")
+    
+    # Initialize edit state if needed
+    if 'edit_mode_education' not in st.session_state:
+        st.session_state.edit_mode_education = False
+        st.session_state.editing_id_education = None
     
     col1, col2 = st.columns(2)
     
@@ -173,45 +223,78 @@ def collect_education():
         key="edu_gpa"
     )
     
-    if st.button("Add Education Entry", key="add_education"):
-        if degree and institution and field and graduation_year:
-            new_education = {
-                'degree': degree,
-                'institution': institution,
-                'field': field,
-                'graduation_year': graduation_year,
-                'gpa': gpa if gpa else 'N/A'
-            }
-            
-            # Save to database
-            if db.add_education(new_education):
-                # Update session state only if save succeeded
-                st.session_state.user_data['education'].append(new_education)
-                st.success("Education entry added and saved to database!")
-                st.rerun()
-            else:
-                st.error("Failed to save education entry. Please try again.")
-        else:
-            st.error("Please fill in all required fields (Degree, Institution, Field, Year)")
+    # Button row
+    col_btn1, col_btn2 = st.columns(2)
     
-    if st.session_state.user_data['education']:
-        st.markdown("### Education Entries")
-        for idx, edu in enumerate(st.session_state.user_data['education']):
-            with st.expander(f"{edu['degree']} from {edu['institution']} ({edu['graduation_year']})"):
-                st.write(f"**Field of Study:** {edu['field']}")
-                st.write(f"**GPA:** {edu['gpa']}")
-                if st.button("Remove", key=f"remove_edu_{idx}"):
-                    edu_id = edu.get('id')
-                    if edu_id:
-                        if db.delete_education(edu_id):
-                            st.session_state.user_data['education'].pop(idx)
-                            st.success("Education entry removed and deleted from database!")
-                            st.rerun()
-                        else:
-                            st.error("Failed to delete education entry. Please try again.")
-                    else:
-                        st.session_state.user_data['education'].pop(idx)
+    with col_btn1:
+        button_label = "Update Education" if st.session_state.edit_mode_education else "Add Education Entry"
+        if st.button(button_label, key="add_education"):
+            if degree and institution and field and graduation_year:
+                new_education = {
+                    'degree': degree,
+                    'institution': institution,
+                    'field': field,
+                    'graduation_year': graduation_year,
+                    'gpa': gpa if gpa else 'N/A'
+                }
+                
+                if st.session_state.edit_mode_education:
+                    # Update existing
+                    if db.update_education(st.session_state.editing_id_education, new_education):
+                        # Update in session
+                        for idx, edu in enumerate(st.session_state.user_data['education']):
+                            if edu['id'] == st.session_state.editing_id_education:
+                                edu.update(new_education)
+                                break
+                        st.session_state.edit_mode_education = False
+                        st.session_state.editing_id_education = None
+                        st.success("Education entry updated!")
                         st.rerun()
+                    else:
+                        st.error("Failed to update education entry. Please try again.")
+                else:
+                    # Add new
+                    if db.add_education(new_education):
+                        st.session_state.user_data['education'].append(new_education)
+                        st.success("Education entry added and saved to database!")
+                        st.rerun()
+                    else:
+                        st.error("Failed to save education entry. Please try again.")
+            else:
+                st.error("Please fill in all required fields (Degree, Institution, Field, Year)")
+    
+    with col_btn2:
+        if st.session_state.edit_mode_education:
+            if st.button("Cancel Edit", key="cancel_education"):
+                st.session_state.edit_mode_education = False
+                st.session_state.editing_id_education = None
+                st.rerun()
+    
+    # Display saved entries
+    if st.session_state.user_data['education']:
+        st.markdown("### Saved Education Entries")
+        for edu in st.session_state.user_data['education']:
+            col_entry, col_actions = st.columns([0.75, 0.25])
+            
+            with col_entry:
+                st.write(f"🎓 **{edu['degree']}** from {edu['institution']} ({edu['graduation_year']})")
+                st.caption(f"{edu['field']} | GPA: {edu['gpa']}")
+            
+            with col_actions:
+                if st.button("Edit", key=f"edit_edu_{edu['id']}", use_container_width=True):
+                    st.session_state.edit_mode_education = True
+                    st.session_state.editing_id_education = edu['id']
+                    st.rerun()
+                
+                if st.button("Delete", key=f"delete_edu_{edu['id']}", use_container_width=True):
+                    if db.delete_education(edu['id']):
+                        st.session_state.user_data['education'] = [
+                            e for e in st.session_state.user_data['education'] if e['id'] != edu['id']
+                        ]
+                        st.success("Education entry deleted!")
+                        st.rerun()
+                    else:
+                        st.error("Failed to delete education entry.")
 
 
 def collect_skills():
@@ -290,8 +373,13 @@ def collect_skills():
 
 
 def collect_experience():
-    """Collect work experience and internships"""
+    """Collect work experience and internships with click-to-edit"""
     st.markdown("## Experience")
+    
+    # Initialize edit state if needed
+    if 'edit_mode_experience' not in st.session_state:
+        st.session_state.edit_mode_experience = False
+        st.session_state.editing_id_experience = None
     
     col1, col2 = st.columns(2)
     
@@ -326,49 +414,89 @@ def collect_experience():
         height=100
     )
     
-    if st.button("Add Experience Entry", key="add_experience"):
-        if job_title and company and start_date and end_date and description:
-            new_experience = {
-                'job_title': job_title,
-                'company': company,
-                'start_date': start_date,
-                'end_date': end_date,
-                'description': description
-            }
-            
-            # Save to database
-            if db.add_experience(new_experience):
-                # Update session state only if save succeeded
-                st.session_state.user_data['experience'].append(new_experience)
-                st.success("Experience entry added and saved to database!")
-                st.rerun()
-            else:
-                st.error("Failed to save experience entry. Please try again.")
-        else:
-            st.error("Please fill in all required fields")
+    # Button row
+    col_btn1, col_btn2 = st.columns(2)
     
-    if st.session_state.user_data['experience']:
-        st.markdown("### Experience Entries")
-        for idx, exp in enumerate(st.session_state.user_data['experience']):
-            with st.expander(f"{exp['job_title']} at {exp['company']} ({exp['start_date']} - {exp['end_date']})"):
-                st.write(f"**Description:**\n{exp['description']}")
-                if st.button("Remove", key=f"remove_exp_{idx}"):
-                    exp_id = exp.get('id')
-                    if exp_id:
-                        if db.delete_experience(exp_id):
-                            st.session_state.user_data['experience'].pop(idx)
-                            st.success("Experience entry removed and deleted from database!")
-                            st.rerun()
-                        else:
-                            st.error("Failed to delete experience entry. Please try again.")
-                    else:
-                        st.session_state.user_data['experience'].pop(idx)
+    with col_btn1:
+        button_label = "Update Experience" if st.session_state.edit_mode_experience else "Add Experience Entry"
+        if st.button(button_label, key="add_experience"):
+            if job_title and company and start_date and end_date and description:
+                new_experience = {
+                    'job_title': job_title,
+                    'company': company,
+                    'start_date': start_date,
+                    'end_date': end_date,
+                    'description': description
+                }
+                
+                if st.session_state.edit_mode_experience:
+                    # Update existing
+                    if db.update_experience(st.session_state.editing_id_experience, new_experience):
+                        # Update in session
+                        for idx, exp in enumerate(st.session_state.user_data['experience']):
+                            if exp['id'] == st.session_state.editing_id_experience:
+                                exp.update(new_experience)
+                                break
+                        st.session_state.edit_mode_experience = False
+                        st.session_state.editing_id_experience = None
+                        st.success("Experience entry updated!")
                         st.rerun()
+                    else:
+                        st.error("Failed to update experience entry. Please try again.")
+                else:
+                    # Add new
+                    if db.add_experience(new_experience):
+                        st.session_state.user_data['experience'].append(new_experience)
+                        st.success("Experience entry added and saved to database!")
+                        st.rerun()
+                    else:
+                        st.error("Failed to save experience entry. Please try again.")
+            else:
+                st.error("Please fill in all required fields")
+    
+    with col_btn2:
+        if st.session_state.edit_mode_experience:
+            if st.button("Cancel Edit", key="cancel_experience"):
+                st.session_state.edit_mode_experience = False
+                st.session_state.editing_id_experience = None
+                st.rerun()
+    
+    # Display saved entries
+    if st.session_state.user_data['experience']:
+        st.markdown("### Saved Experience Entries")
+        for exp in st.session_state.user_data['experience']:
+            col_entry, col_actions = st.columns([0.75, 0.25])
+            
+            with col_entry:
+                st.write(f"💼 **{exp['job_title']}** at {exp['company']}")
+                st.caption(f"{exp['start_date']} - {exp['end_date']}")
+                st.write(exp['description'][:100] + "..." if len(exp['description']) > 100 else exp['description'])
+            
+            with col_actions:
+                if st.button("Edit", key=f"edit_exp_{exp['id']}", use_container_width=True):
+                    st.session_state.edit_mode_experience = True
+                    st.session_state.editing_id_experience = exp['id']
+                    st.rerun()
+                
+                if st.button("Delete", key=f"delete_exp_{exp['id']}", use_container_width=True):
+                    if db.delete_experience(exp['id']):
+                        st.session_state.user_data['experience'] = [
+                            e for e in st.session_state.user_data['experience'] if e['id'] != exp['id']
+                        ]
+                        st.success("Experience entry deleted!")
+                        st.rerun()
+                    else:
+                        st.error("Failed to delete experience entry.")
 
 
 def collect_projects():
-    """Collect projects and descriptions"""
+    """Collect projects and descriptions with click-to-edit"""
     st.markdown("## Projects")
+    
+    # Initialize edit state if needed
+    if 'edit_mode_projects' not in st.session_state:
+        st.session_state.edit_mode_projects = False
+        st.session_state.editing_id_projects = None
     
     project_name = st.text_input(
         "Project Name",
@@ -399,49 +527,88 @@ def collect_projects():
         height=100
     )
     
-    if st.button("Add Project", key="add_project"):
-        if project_name and technologies and description:
-            new_project = {
-                'name': project_name,
-                'technologies': technologies,
-                'description': description,
-                'link': project_link if project_link else 'N/A'
-            }
-            
-            # Save to database
-            if db.add_project(new_project):
-                # Update session state only if save succeeded
-                st.session_state.user_data['projects'].append(new_project)
-                st.success("Project added and saved to database!")
-                st.rerun()
-            else:
-                st.error("Failed to save project. Please try again.")
-        else:
-            st.error("Please fill in project name, technologies, and description")
+    # Button row
+    col_btn1, col_btn2 = st.columns(2)
     
-    if st.session_state.user_data['projects']:
-        st.markdown("### Projects")
-        for idx, proj in enumerate(st.session_state.user_data['projects']):
-            with st.expander(f"{proj['name']} - {proj['technologies']}"):
-                st.write(f"**Description:**\n{proj['description']}")
-                st.write(f"**Link:** {proj['link']}")
-                if st.button("Remove", key=f"remove_proj_{idx}"):
-                    proj_id = proj.get('id')
-                    if proj_id:
-                        if db.delete_project(proj_id):
-                            st.session_state.user_data['projects'].pop(idx)
-                            st.success("Project removed and deleted from database!")
-                            st.rerun()
-                        else:
-                            st.error("Failed to delete project. Please try again.")
-                    else:
-                        st.session_state.user_data['projects'].pop(idx)
+    with col_btn1:
+        button_label = "Update Project" if st.session_state.edit_mode_projects else "Add Project"
+        if st.button(button_label, key="add_project"):
+            if project_name and technologies and description:
+                new_project = {
+                    'name': project_name,
+                    'technologies': technologies,
+                    'description': description,
+                    'link': project_link if project_link else 'N/A'
+                }
+                
+                if st.session_state.edit_mode_projects:
+                    # Update existing
+                    if db.update_project(st.session_state.editing_id_projects, new_project):
+                        # Update in session
+                        for idx, proj in enumerate(st.session_state.user_data['projects']):
+                            if proj['id'] == st.session_state.editing_id_projects:
+                                proj.update(new_project)
+                                break
+                        st.session_state.edit_mode_projects = False
+                        st.session_state.editing_id_projects = None
+                        st.success("Project updated!")
                         st.rerun()
+                    else:
+                        st.error("Failed to update project. Please try again.")
+                else:
+                    # Add new
+                    if db.add_project(new_project):
+                        st.session_state.user_data['projects'].append(new_project)
+                        st.success("Project added and saved to database!")
+                        st.rerun()
+                    else:
+                        st.error("Failed to save project. Please try again.")
+            else:
+                st.error("Please fill in project name, technologies, and description")
+    
+    with col_btn2:
+        if st.session_state.edit_mode_projects:
+            if st.button("Cancel Edit", key="cancel_projects"):
+                st.session_state.edit_mode_projects = False
+                st.session_state.editing_id_projects = None
+                st.rerun()
+    
+    # Display saved entries
+    if st.session_state.user_data['projects']:
+        st.markdown("### Saved Projects")
+        for proj in st.session_state.user_data['projects']:
+            col_entry, col_actions = st.columns([0.75, 0.25])
+            
+            with col_entry:
+                st.write(f"🚀 **{proj['name']}**")
+                st.caption(f"Technologies: {proj['technologies']}")
+                st.write(proj['description'][:100] + "..." if len(proj['description']) > 100 else proj['description'])
+            
+            with col_actions:
+                if st.button("Edit", key=f"edit_proj_{proj['id']}", use_container_width=True):
+                    st.session_state.edit_mode_projects = True
+                    st.session_state.editing_id_projects = proj['id']
+                    st.rerun()
+                
+                if st.button("Delete", key=f"delete_proj_{proj['id']}", use_container_width=True):
+                    if db.delete_project(proj['id']):
+                        st.session_state.user_data['projects'] = [
+                            p for p in st.session_state.user_data['projects'] if p['id'] != proj['id']
+                        ]
+                        st.success("Project deleted!")
+                        st.rerun()
+                    else:
+                        st.error("Failed to delete project.")
 
 
 def collect_certifications():
-    """Collect certifications and achievements"""
+    """Collect certifications and achievements with click-to-edit"""
     st.markdown("## Certifications & Achievements")
+    
+    # Initialize edit state if needed
+    if 'edit_mode_certifications' not in st.session_state:
+        st.session_state.edit_mode_certifications = False
+        st.session_state.editing_id_certifications = None
     
     col1, col2 = st.columns(2)
     
@@ -469,48 +636,89 @@ def collect_certifications():
             key="cert_link"
         )
     
-    if st.button("Add Certification", key="add_certification"):
-        if cert_name and issuer and issue_date:
-            new_cert = {
-                'name': cert_name,
-                'issuer': issuer,
-                'date': issue_date,
-                'link': cert_link if cert_link else 'N/A'
-            }
-            
-            # Save to database
-            if db.add_certification(new_cert):
-                # Update session state only if save succeeded
-                st.session_state.user_data['certifications'].append(new_cert)
-                st.success("Certification added and saved to database!")
-                st.rerun()
-            else:
-                st.error("Failed to save certification. Please try again.")
-        else:
-            st.error("Please fill in certification name, issuer, and date")
+    # Button row
+    col_btn1, col_btn2 = st.columns(2)
     
-    if st.session_state.user_data['certifications']:
-        st.markdown("### Certifications & Achievements")
-        for idx, cert in enumerate(st.session_state.user_data['certifications']):
-            with st.expander(f"{cert['name']} - {cert['issuer']} ({cert['date']})"):
-                st.write(f"**Link:** {cert['link']}")
-                if st.button("Remove", key=f"remove_cert_{idx}"):
-                    cert_id = cert.get('id')
-                    if cert_id:
-                        if db.delete_certification(cert_id):
-                            st.session_state.user_data['certifications'].pop(idx)
-                            st.success("Certification removed and deleted from database!")
-                            st.rerun()
-                        else:
-                            st.error("Failed to delete certification. Please try again.")
-                    else:
-                        st.session_state.user_data['certifications'].pop(idx)
+    with col_btn1:
+        button_label = "Update Certification" if st.session_state.edit_mode_certifications else "Add Certification"
+        if st.button(button_label, key="add_certification"):
+            if cert_name and issuer and issue_date:
+                new_cert = {
+                    'name': cert_name,
+                    'issuer': issuer,
+                    'date': issue_date,
+                    'link': cert_link if cert_link else 'N/A'
+                }
+                
+                if st.session_state.edit_mode_certifications:
+                    # Update existing
+                    if db.update_certification(st.session_state.editing_id_certifications, new_cert):
+                        # Update in session
+                        for idx, cert in enumerate(st.session_state.user_data['certifications']):
+                            if cert['id'] == st.session_state.editing_id_certifications:
+                                cert.update(new_cert)
+                                break
+                        st.session_state.edit_mode_certifications = False
+                        st.session_state.editing_id_certifications = None
+                        st.success("Certification updated!")
                         st.rerun()
+                    else:
+                        st.error("Failed to update certification. Please try again.")
+                else:
+                    # Add new
+                    if db.add_certification(new_cert):
+                        st.session_state.user_data['certifications'].append(new_cert)
+                        st.success("Certification added and saved to database!")
+                        st.rerun()
+                    else:
+                        st.error("Failed to save certification. Please try again.")
+            else:
+                st.error("Please fill in certification name, issuer, and date")
+    
+    with col_btn2:
+        if st.session_state.edit_mode_certifications:
+            if st.button("Cancel Edit", key="cancel_certifications"):
+                st.session_state.edit_mode_certifications = False
+                st.session_state.editing_id_certifications = None
+                st.rerun()
+    
+    # Display saved entries
+    if st.session_state.user_data['certifications']:
+        st.markdown("### Saved Certifications & Achievements")
+        for cert in st.session_state.user_data['certifications']:
+            col_entry, col_actions = st.columns([0.75, 0.25])
+            
+            with col_entry:
+                st.write(f"🏆 **{cert['name']}**")
+                st.caption(f"{cert['issuer']} - {cert['date']}")
+                if cert['link'] != 'N/A':
+                    st.write(f"Link: {cert['link']}")
+            
+            with col_actions:
+                if st.button("Edit", key=f"edit_cert_{cert['id']}", use_container_width=True):
+                    st.session_state.edit_mode_certifications = True
+                    st.session_state.editing_id_certifications = cert['id']
+                    st.rerun()
+                
+                if st.button("Delete", key=f"delete_cert_{cert['id']}", use_container_width=True):
+                    if db.delete_certification(cert['id']):
+                        st.session_state.user_data['certifications'] = [
+                            c for c in st.session_state.user_data['certifications'] if c['id'] != cert['id']
+                        ]
+                        st.success("Certification deleted!")
+                        st.rerun()
+                    else:
+                        st.error("Failed to delete certification.")
 
 
 def collect_target_role():
-    """Collect target job role and company"""
+    """Collect target job role and company with click-to-edit"""
     st.markdown("## Target Position")
+    
+    # Initialize edit state if needed
+    if 'edit_mode_target' not in st.session_state:
+        st.session_state.edit_mode_target = False
+        st.session_state.editing_id_target = None
     
     col1, col2 = st.columns(2)
     
@@ -530,20 +738,36 @@ def collect_target_role():
             key="target_company"
         )
     
-    if st.button("Save Target Position", key="save_target"):
-        if target_role:
-            target_data = {
-                'target_role': target_role,
-                'target_company': target_company
-            }
-            
-            # Save to database
-            if db.save_target_position(target_data):
-                # Update session state only if save succeeded
-                st.session_state.user_data['target_role'] = target_role
-                st.session_state.user_data['target_company'] = target_company
-                st.success("Target position saved to database!")
+    # Button row
+    col_btn1, col_btn2 = st.columns(2)
+    
+    with col_btn1:
+        button_label = "Update Target Position" if st.session_state.edit_mode_target else "Save Target Position"
+        if st.button(button_label, key="save_target"):
+            if target_role:
+                target_data = {
+                    'target_role': target_role,
+                    'target_company': target_company
+                }
+                
+                # Save to database
+                if db.save_target_position(target_data):
+                    st.session_state.user_data['target_role'] = target_role
+                    st.session_state.user_data['target_company'] = target_company
+                    st.session_state.edit_mode_target = False
+                    st.session_state.editing_id_target = None
+                    st.success("Target position saved to database!")
+                    st.rerun()
+                else:
+                    st.error("Failed to save target position. Please try again.")
             else:
-                st.error("Failed to save target position. Please try again.")
-        else:
-            st.error("Please enter a target job role")
+                st.error("Please enter a target job role")
+    
+    with col_btn2:
+        if st.session_state.edit_mode_target:
+            if st.button("Cancel Edit", key="cancel_target"):
+                st.session_state.edit_mode_target = False
+                st.session_state.editing_id_target = None
+                st.session_state.user_data['target_role'] = ''
+                st.session_state.user_data['target_company'] = ''
+                st.rerun()
