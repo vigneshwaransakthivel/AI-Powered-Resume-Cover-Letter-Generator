@@ -129,11 +129,12 @@ def collect_personal_info():
         }
         
         # Save to database
-        db.save_personal_info(personal_data)
-        
-        # Update session state
-        st.session_state.user_data['personal'] = personal_data
-        st.success("Personal information saved to database!")
+        if db.save_personal_info(personal_data):
+            # Update session state only if save succeeded
+            st.session_state.user_data['personal'] = personal_data
+            st.success("Personal information saved to database!")
+        else:
+            st.error("Failed to save personal information. Please try again.")
 
 
 def collect_education():
@@ -183,12 +184,13 @@ def collect_education():
             }
             
             # Save to database
-            db.add_education(new_education)
-            
-            # Update session state
-            st.session_state.user_data['education'].append(new_education)
-            st.success("Education entry added and saved to database!")
-            st.rerun()
+            if db.add_education(new_education):
+                # Update session state only if save succeeded
+                st.session_state.user_data['education'].append(new_education)
+                st.success("Education entry added and saved to database!")
+                st.rerun()
+            else:
+                st.error("Failed to save education entry. Please try again.")
         else:
             st.error("Please fill in all required fields (Degree, Institution, Field, Year)")
     
@@ -201,10 +203,15 @@ def collect_education():
                 if st.button("Remove", key=f"remove_edu_{idx}"):
                     edu_id = edu.get('id')
                     if edu_id:
-                        db.delete_education(edu_id)
-                    st.session_state.user_data['education'].pop(idx)
-                    st.success("Education entry removed and deleted from database!")
-                    st.rerun()
+                        if db.delete_education(edu_id):
+                            st.session_state.user_data['education'].pop(idx)
+                            st.success("Education entry removed and deleted from database!")
+                            st.rerun()
+                        else:
+                            st.error("Failed to delete education entry. Please try again.")
+                    else:
+                        st.session_state.user_data['education'].pop(idx)
+                        st.rerun()
 
 
 def collect_skills():
@@ -330,12 +337,13 @@ def collect_experience():
             }
             
             # Save to database
-            db.add_experience(new_experience)
-            
-            # Update session state
-            st.session_state.user_data['experience'].append(new_experience)
-            st.success("Experience entry added and saved to database!")
-            st.rerun()
+            if db.add_experience(new_experience):
+                # Update session state only if save succeeded
+                st.session_state.user_data['experience'].append(new_experience)
+                st.success("Experience entry added and saved to database!")
+                st.rerun()
+            else:
+                st.error("Failed to save experience entry. Please try again.")
         else:
             st.error("Please fill in all required fields")
     
@@ -347,10 +355,15 @@ def collect_experience():
                 if st.button("Remove", key=f"remove_exp_{idx}"):
                     exp_id = exp.get('id')
                     if exp_id:
-                        db.delete_experience(exp_id)
-                    st.session_state.user_data['experience'].pop(idx)
-                    st.success("Experience entry removed and deleted from database!")
-                    st.rerun()
+                        if db.delete_experience(exp_id):
+                            st.session_state.user_data['experience'].pop(idx)
+                            st.success("Experience entry removed and deleted from database!")
+                            st.rerun()
+                        else:
+                            st.error("Failed to delete experience entry. Please try again.")
+                    else:
+                        st.session_state.user_data['experience'].pop(idx)
+                        st.rerun()
 
 
 def collect_projects():
@@ -396,12 +409,13 @@ def collect_projects():
             }
             
             # Save to database
-            db.add_project(new_project)
-            
-            # Update session state
-            st.session_state.user_data['projects'].append(new_project)
-            st.success("Project added and saved to database!")
-            st.rerun()
+            if db.add_project(new_project):
+                # Update session state only if save succeeded
+                st.session_state.user_data['projects'].append(new_project)
+                st.success("Project added and saved to database!")
+                st.rerun()
+            else:
+                st.error("Failed to save project. Please try again.")
         else:
             st.error("Please fill in project name, technologies, and description")
     
@@ -414,10 +428,15 @@ def collect_projects():
                 if st.button("Remove", key=f"remove_proj_{idx}"):
                     proj_id = proj.get('id')
                     if proj_id:
-                        db.delete_project(proj_id)
-                    st.session_state.user_data['projects'].pop(idx)
-                    st.success("Project removed and deleted from database!")
-                    st.rerun()
+                        if db.delete_project(proj_id):
+                            st.session_state.user_data['projects'].pop(idx)
+                            st.success("Project removed and deleted from database!")
+                            st.rerun()
+                        else:
+                            st.error("Failed to delete project. Please try again.")
+                    else:
+                        st.session_state.user_data['projects'].pop(idx)
+                        st.rerun()
 
 
 def collect_certifications():
@@ -460,12 +479,13 @@ def collect_certifications():
             }
             
             # Save to database
-            db.add_certification(new_cert)
-            
-            # Update session state
-            st.session_state.user_data['certifications'].append(new_cert)
-            st.success("Certification added and saved to database!")
-            st.rerun()
+            if db.add_certification(new_cert):
+                # Update session state only if save succeeded
+                st.session_state.user_data['certifications'].append(new_cert)
+                st.success("Certification added and saved to database!")
+                st.rerun()
+            else:
+                st.error("Failed to save certification. Please try again.")
         else:
             st.error("Please fill in certification name, issuer, and date")
     
@@ -477,10 +497,15 @@ def collect_certifications():
                 if st.button("Remove", key=f"remove_cert_{idx}"):
                     cert_id = cert.get('id')
                     if cert_id:
-                        db.delete_certification(cert_id)
-                    st.session_state.user_data['certifications'].pop(idx)
-                    st.success("Certification removed and deleted from database!")
-                    st.rerun()
+                        if db.delete_certification(cert_id):
+                            st.session_state.user_data['certifications'].pop(idx)
+                            st.success("Certification removed and deleted from database!")
+                            st.rerun()
+                        else:
+                            st.error("Failed to delete certification. Please try again.")
+                    else:
+                        st.session_state.user_data['certifications'].pop(idx)
+                        st.rerun()
 
 
 def collect_target_role():
@@ -513,11 +538,12 @@ def collect_target_role():
             }
             
             # Save to database
-            db.save_target_position(target_data)
-            
-            # Update session state
-            st.session_state.user_data['target_role'] = target_role
-            st.session_state.user_data['target_company'] = target_company
-            st.success("Target position saved to database!")
+            if db.save_target_position(target_data):
+                # Update session state only if save succeeded
+                st.session_state.user_data['target_role'] = target_role
+                st.session_state.user_data['target_company'] = target_company
+                st.success("Target position saved to database!")
+            else:
+                st.error("Failed to save target position. Please try again.")
         else:
             st.error("Please enter a target job role")

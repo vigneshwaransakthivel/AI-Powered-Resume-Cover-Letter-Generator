@@ -12,9 +12,15 @@ from pathlib import Path
 class ResumeDatabase:
     """SQLite database handler for resume data"""
     
-    def __init__(self, db_path="resume_data.db"):
-        """Initialize database connection"""
-        self.db_path = db_path
+    def __init__(self, db_name="resume_data.db"):
+        """Initialize database connection with absolute path"""
+        # Get the absolute path to the project root (parent of modules directory)
+        current_file = os.path.abspath(__file__)  # /path/to/modules/database.py
+        modules_dir = os.path.dirname(current_file)  # /path/to/modules
+        project_root = os.path.dirname(modules_dir)  # /path/to/project_root
+        
+        # Create absolute path to database file in project root
+        self.db_path = os.path.join(project_root, db_name)
         self.init_database()
     
     def get_connection(self):
@@ -124,279 +130,380 @@ class ResumeDatabase:
     # Personal Information Operations
     def save_personal_info(self, data):
         """Save or update personal information"""
-        conn = self.get_connection()
-        cursor = conn.cursor()
-        
-        # Check if record exists
-        cursor.execute('SELECT id FROM personal_info LIMIT 1')
-        existing = cursor.fetchone()
-        
-        if existing:
-            # Update existing
-            cursor.execute('''
-                UPDATE personal_info 
-                SET name=?, email=?, phone=?, location=?, linkedin=?, portfolio=?, updated_at=CURRENT_TIMESTAMP
-                WHERE id=?
-            ''', (data['name'], data['email'], data['phone'], data['location'], 
-                  data['linkedin'], data['portfolio'], existing[0]))
-        else:
-            # Insert new
-            cursor.execute('''
-                INSERT INTO personal_info (name, email, phone, location, linkedin, portfolio)
-                VALUES (?, ?, ?, ?, ?, ?)
-            ''', (data['name'], data['email'], data['phone'], data['location'], 
-                  data['linkedin'], data['portfolio']))
-        
-        conn.commit()
-        conn.close()
+        try:
+            conn = self.get_connection()
+            cursor = conn.cursor()
+            
+            # Check if record exists
+            cursor.execute('SELECT id FROM personal_info LIMIT 1')
+            existing = cursor.fetchone()
+            
+            if existing:
+                # Update existing
+                cursor.execute('''
+                    UPDATE personal_info 
+                    SET name=?, email=?, phone=?, location=?, linkedin=?, portfolio=?, updated_at=CURRENT_TIMESTAMP
+                    WHERE id=?
+                ''', (data['name'], data['email'], data['phone'], data['location'], 
+                      data['linkedin'], data['portfolio'], existing[0]))
+            else:
+                # Insert new
+                cursor.execute('''
+                    INSERT INTO personal_info (name, email, phone, location, linkedin, portfolio)
+                    VALUES (?, ?, ?, ?, ?, ?)
+                ''', (data['name'], data['email'], data['phone'], data['location'], 
+                      data['linkedin'], data['portfolio']))
+            
+            conn.commit()
+            conn.close()
+            return True
+        except Exception as e:
+            print(f"Error saving personal info: {e}")
+            return False
     
     def get_personal_info(self):
         """Retrieve personal information"""
-        conn = self.get_connection()
-        cursor = conn.cursor()
-        cursor.execute('SELECT * FROM personal_info LIMIT 1')
-        row = cursor.fetchone()
-        conn.close()
-        
-        if row:
-            return {
-                'name': row['name'],
-                'email': row['email'],
-                'phone': row['phone'],
-                'location': row['location'],
-                'linkedin': row['linkedin'],
-                'portfolio': row['portfolio']
-            }
-        return {}
+        try:
+            conn = self.get_connection()
+            cursor = conn.cursor()
+            cursor.execute('SELECT * FROM personal_info LIMIT 1')
+            row = cursor.fetchone()
+            conn.close()
+            
+            if row:
+                return {
+                    'name': row['name'],
+                    'email': row['email'],
+                    'phone': row['phone'],
+                    'location': row['location'],
+                    'linkedin': row['linkedin'],
+                    'portfolio': row['portfolio']
+                }
+            return {}
+        except Exception as e:
+            print(f"Error retrieving personal info: {e}")
+            return {}
     
     # Education Operations
     def add_education(self, data):
         """Add education entry"""
-        conn = self.get_connection()
-        cursor = conn.cursor()
-        cursor.execute('''
-            INSERT INTO education (degree, institution, field, graduation_year, gpa)
-            VALUES (?, ?, ?, ?, ?)
-        ''', (data['degree'], data['institution'], data['field'], 
-              data['graduation_year'], data['gpa']))
-        conn.commit()
-        conn.close()
+        try:
+            conn = self.get_connection()
+            cursor = conn.cursor()
+            cursor.execute('''
+                INSERT INTO education (degree, institution, field, graduation_year, gpa)
+                VALUES (?, ?, ?, ?, ?)
+            ''', (data['degree'], data['institution'], data['field'], 
+                  data['graduation_year'], data['gpa']))
+            conn.commit()
+            conn.close()
+            return True
+        except Exception as e:
+            print(f"Error adding education: {e}")
+            return False
     
     def get_all_education(self):
         """Retrieve all education entries"""
-        conn = self.get_connection()
-        cursor = conn.cursor()
-        cursor.execute('SELECT id, degree, institution, field, graduation_year, gpa FROM education ORDER BY graduation_year DESC')
-        rows = cursor.fetchall()
-        conn.close()
-        
-        return [dict(row) for row in rows]
+        try:
+            conn = self.get_connection()
+            cursor = conn.cursor()
+            cursor.execute('SELECT id, degree, institution, field, graduation_year, gpa FROM education ORDER BY graduation_year DESC')
+            rows = cursor.fetchall()
+            conn.close()
+            
+            return [dict(row) for row in rows]
+        except Exception as e:
+            print(f"Error retrieving education: {e}")
+            return []
     
     def delete_education(self, education_id):
         """Delete education entry"""
-        conn = self.get_connection()
-        cursor = conn.cursor()
-        cursor.execute('DELETE FROM education WHERE id=?', (education_id,))
-        conn.commit()
-        conn.close()
+        try:
+            conn = self.get_connection()
+            cursor = conn.cursor()
+            cursor.execute('DELETE FROM education WHERE id=?', (education_id,))
+            conn.commit()
+            conn.close()
+            return True
+        except Exception as e:
+            print(f"Error deleting education: {e}")
+            return False
     
     # Skills Operations
     def add_skill(self, skill_name, skill_type):
         """Add skill (technical or soft)"""
-        conn = self.get_connection()
-        cursor = conn.cursor()
         try:
+            conn = self.get_connection()
+            cursor = conn.cursor()
             cursor.execute('''
                 INSERT INTO skills (skill_name, skill_type)
                 VALUES (?, ?)
             ''', (skill_name, skill_type))
             conn.commit()
-            result = True
-        except sqlite3.IntegrityError:
-            result = False
-        finally:
             conn.close()
-        return result
+            return True
+        except sqlite3.IntegrityError:
+            return False
+        except Exception as e:
+            print(f"Error adding skill: {e}")
+            return False
     
     def get_skills(self, skill_type):
         """Retrieve skills by type (technical or soft)"""
-        conn = self.get_connection()
-        cursor = conn.cursor()
-        cursor.execute('SELECT id, skill_name FROM skills WHERE skill_type=? ORDER BY skill_name', (skill_type,))
-        rows = cursor.fetchall()
-        conn.close()
-        
-        return [dict(row) for row in rows]
+        try:
+            conn = self.get_connection()
+            cursor = conn.cursor()
+            cursor.execute('SELECT id, skill_name FROM skills WHERE skill_type=? ORDER BY skill_name', (skill_type,))
+            rows = cursor.fetchall()
+            conn.close()
+            
+            return [dict(row) for row in rows]
+        except Exception as e:
+            print(f"Error retrieving skills: {e}")
+            return []
     
     def delete_skill(self, skill_id):
         """Delete skill"""
-        conn = self.get_connection()
-        cursor = conn.cursor()
-        cursor.execute('DELETE FROM skills WHERE id=?', (skill_id,))
-        conn.commit()
-        conn.close()
+        try:
+            conn = self.get_connection()
+            cursor = conn.cursor()
+            cursor.execute('DELETE FROM skills WHERE id=?', (skill_id,))
+            conn.commit()
+            conn.close()
+            return True
+        except Exception as e:
+            print(f"Error deleting skill: {e}")
+            return False
     
     # Experience Operations
     def add_experience(self, data):
         """Add experience entry"""
-        conn = self.get_connection()
-        cursor = conn.cursor()
-        cursor.execute('''
-            INSERT INTO experience (job_title, company, start_date, end_date, description)
-            VALUES (?, ?, ?, ?, ?)
-        ''', (data['job_title'], data['company'], data['start_date'], 
-              data['end_date'], data['description']))
-        conn.commit()
-        conn.close()
+        try:
+            conn = self.get_connection()
+            cursor = conn.cursor()
+            cursor.execute('''
+                INSERT INTO experience (job_title, company, start_date, end_date, description)
+                VALUES (?, ?, ?, ?, ?)
+            ''', (data['job_title'], data['company'], data['start_date'], 
+                  data['end_date'], data['description']))
+            conn.commit()
+            conn.close()
+            return True
+        except Exception as e:
+            print(f"Error adding experience: {e}")
+            return False
     
     def get_all_experience(self):
         """Retrieve all experience entries"""
-        conn = self.get_connection()
-        cursor = conn.cursor()
-        cursor.execute('SELECT id, job_title, company, start_date, end_date, description FROM experience ORDER BY start_date DESC')
-        rows = cursor.fetchall()
-        conn.close()
-        
-        return [dict(row) for row in rows]
+        try:
+            conn = self.get_connection()
+            cursor = conn.cursor()
+            cursor.execute('SELECT id, job_title, company, start_date, end_date, description FROM experience ORDER BY start_date DESC')
+            rows = cursor.fetchall()
+            conn.close()
+            
+            return [dict(row) for row in rows]
+        except Exception as e:
+            print(f"Error retrieving experience: {e}")
+            return []
     
     def delete_experience(self, experience_id):
         """Delete experience entry"""
-        conn = self.get_connection()
-        cursor = conn.cursor()
-        cursor.execute('DELETE FROM experience WHERE id=?', (experience_id,))
-        conn.commit()
-        conn.close()
+        try:
+            conn = self.get_connection()
+            cursor = conn.cursor()
+            cursor.execute('DELETE FROM experience WHERE id=?', (experience_id,))
+            conn.commit()
+            conn.close()
+            return True
+        except Exception as e:
+            print(f"Error deleting experience: {e}")
+            return False
     
     # Projects Operations
     def add_project(self, data):
         """Add project entry"""
-        conn = self.get_connection()
-        cursor = conn.cursor()
-        cursor.execute('''
-            INSERT INTO projects (name, technologies, description, link)
-            VALUES (?, ?, ?, ?)
-        ''', (data['name'], data['technologies'], data['description'], data['link']))
-        conn.commit()
-        conn.close()
+        try:
+            conn = self.get_connection()
+            cursor = conn.cursor()
+            cursor.execute('''
+                INSERT INTO projects (name, technologies, description, link)
+                VALUES (?, ?, ?, ?)
+            ''', (data['name'], data['technologies'], data['description'], data['link']))
+            conn.commit()
+            conn.close()
+            return True
+        except Exception as e:
+            print(f"Error adding project: {e}")
+            return False
     
     def get_all_projects(self):
         """Retrieve all projects"""
-        conn = self.get_connection()
-        cursor = conn.cursor()
-        cursor.execute('SELECT id, name, technologies, description, link FROM projects ORDER BY created_at DESC')
-        rows = cursor.fetchall()
-        conn.close()
-        
-        return [dict(row) for row in rows]
+        try:
+            conn = self.get_connection()
+            cursor = conn.cursor()
+            cursor.execute('SELECT id, name, technologies, description, link FROM projects ORDER BY created_at DESC')
+            rows = cursor.fetchall()
+            conn.close()
+            
+            return [dict(row) for row in rows]
+        except Exception as e:
+            print(f"Error retrieving projects: {e}")
+            return []
     
     def delete_project(self, project_id):
         """Delete project entry"""
-        conn = self.get_connection()
-        cursor = conn.cursor()
-        cursor.execute('DELETE FROM projects WHERE id=?', (project_id,))
-        conn.commit()
-        conn.close()
+        try:
+            conn = self.get_connection()
+            cursor = conn.cursor()
+            cursor.execute('DELETE FROM projects WHERE id=?', (project_id,))
+            conn.commit()
+            conn.close()
+            return True
+        except Exception as e:
+            print(f"Error deleting project: {e}")
+            return False
     
     # Certifications Operations
     def add_certification(self, data):
         """Add certification entry"""
-        conn = self.get_connection()
-        cursor = conn.cursor()
-        cursor.execute('''
-            INSERT INTO certifications (name, issuer, date, link)
-            VALUES (?, ?, ?, ?)
-        ''', (data['name'], data['issuer'], data['date'], data['link']))
-        conn.commit()
-        conn.close()
+        try:
+            conn = self.get_connection()
+            cursor = conn.cursor()
+            cursor.execute('''
+                INSERT INTO certifications (name, issuer, date, link)
+                VALUES (?, ?, ?, ?)
+            ''', (data['name'], data['issuer'], data['date'], data['link']))
+            conn.commit()
+            conn.close()
+            return True
+        except Exception as e:
+            print(f"Error adding certification: {e}")
+            return False
     
     def get_all_certifications(self):
         """Retrieve all certifications"""
-        conn = self.get_connection()
-        cursor = conn.cursor()
-        cursor.execute('SELECT id, name, issuer, date, link FROM certifications ORDER BY date DESC')
-        rows = cursor.fetchall()
-        conn.close()
-        
-        return [dict(row) for row in rows]
+        try:
+            conn = self.get_connection()
+            cursor = conn.cursor()
+            cursor.execute('SELECT id, name, issuer, date, link FROM certifications ORDER BY date DESC')
+            rows = cursor.fetchall()
+            conn.close()
+            
+            return [dict(row) for row in rows]
+        except Exception as e:
+            print(f"Error retrieving certifications: {e}")
+            return []
     
     def delete_certification(self, cert_id):
         """Delete certification entry"""
-        conn = self.get_connection()
-        cursor = conn.cursor()
-        cursor.execute('DELETE FROM certifications WHERE id=?', (cert_id,))
-        conn.commit()
-        conn.close()
+        try:
+            conn = self.get_connection()
+            cursor = conn.cursor()
+            cursor.execute('DELETE FROM certifications WHERE id=?', (cert_id,))
+            conn.commit()
+            conn.close()
+            return True
+        except Exception as e:
+            print(f"Error deleting certification: {e}")
+            return False
     
     # Target Position Operations
     def save_target_position(self, data):
         """Save or update target position"""
-        conn = self.get_connection()
-        cursor = conn.cursor()
-        
-        # Check if record exists
-        cursor.execute('SELECT id FROM target_position LIMIT 1')
-        existing = cursor.fetchone()
-        
-        if existing:
-            # Update existing
-            cursor.execute('''
-                UPDATE target_position 
-                SET target_role=?, target_company=?, updated_at=CURRENT_TIMESTAMP
-                WHERE id=?
-            ''', (data['target_role'], data['target_company'], existing[0]))
-        else:
-            # Insert new
-            cursor.execute('''
-                INSERT INTO target_position (target_role, target_company)
-                VALUES (?, ?)
-            ''', (data['target_role'], data['target_company']))
-        
-        conn.commit()
-        conn.close()
+        try:
+            conn = self.get_connection()
+            cursor = conn.cursor()
+            
+            # Check if record exists
+            cursor.execute('SELECT id FROM target_position LIMIT 1')
+            existing = cursor.fetchone()
+            
+            if existing:
+                # Update existing
+                cursor.execute('''
+                    UPDATE target_position 
+                    SET target_role=?, target_company=?, updated_at=CURRENT_TIMESTAMP
+                    WHERE id=?
+                ''', (data['target_role'], data['target_company'], existing[0]))
+            else:
+                # Insert new
+                cursor.execute('''
+                    INSERT INTO target_position (target_role, target_company)
+                    VALUES (?, ?)
+                ''', (data['target_role'], data['target_company']))
+            
+            conn.commit()
+            conn.close()
+            return True
+        except Exception as e:
+            print(f"Error saving target position: {e}")
+            return False
     
     def get_target_position(self):
         """Retrieve target position"""
-        conn = self.get_connection()
-        cursor = conn.cursor()
-        cursor.execute('SELECT target_role, target_company FROM target_position LIMIT 1')
-        row = cursor.fetchone()
-        conn.close()
-        
-        if row:
-            return {
-                'target_role': row['target_role'],
-                'target_company': row['target_company']
-            }
-        return {'target_role': '', 'target_company': ''}
+        try:
+            conn = self.get_connection()
+            cursor = conn.cursor()
+            cursor.execute('SELECT target_role, target_company FROM target_position LIMIT 1')
+            row = cursor.fetchone()
+            conn.close()
+            
+            if row:
+                return {
+                    'target_role': row['target_role'],
+                    'target_company': row['target_company']
+                }
+            return {'target_role': '', 'target_company': ''}
+        except Exception as e:
+            print(f"Error retrieving target position: {e}")
+            return {'target_role': '', 'target_company': ''}
     
     # Utility Operations
     def clear_all_data(self):
         """Clear all user data from database"""
-        conn = self.get_connection()
-        cursor = conn.cursor()
-        
-        cursor.execute('DELETE FROM personal_info')
-        cursor.execute('DELETE FROM education')
-        cursor.execute('DELETE FROM skills')
-        cursor.execute('DELETE FROM experience')
-        cursor.execute('DELETE FROM projects')
-        cursor.execute('DELETE FROM certifications')
-        cursor.execute('DELETE FROM target_position')
-        
-        conn.commit()
-        conn.close()
+        try:
+            conn = self.get_connection()
+            cursor = conn.cursor()
+            
+            cursor.execute('DELETE FROM personal_info')
+            cursor.execute('DELETE FROM education')
+            cursor.execute('DELETE FROM skills')
+            cursor.execute('DELETE FROM experience')
+            cursor.execute('DELETE FROM projects')
+            cursor.execute('DELETE FROM certifications')
+            cursor.execute('DELETE FROM target_position')
+            
+            conn.commit()
+            conn.close()
+            return True
+        except Exception as e:
+            print(f"Error clearing data: {e}")
+            return False
     
     def get_all_data(self):
         """Retrieve all user data as a dictionary"""
-        return {
-            'personal': self.get_personal_info(),
-            'education': self.get_all_education(),
-            'skills': {
-                'technical': self.get_skills('technical'),
-                'soft': self.get_skills('soft')
-            },
-            'experience': self.get_all_experience(),
-            'projects': self.get_all_projects(),
-            'certifications': self.get_all_certifications(),
-            'target_position': self.get_target_position()
-        }
+        try:
+            return {
+                'personal': self.get_personal_info(),
+                'education': self.get_all_education(),
+                'skills': {
+                    'technical': self.get_skills('technical'),
+                    'soft': self.get_skills('soft')
+                },
+                'experience': self.get_all_experience(),
+                'projects': self.get_all_projects(),
+                'certifications': self.get_all_certifications(),
+                'target_position': self.get_target_position()
+            }
+        except Exception as e:
+            print(f"Error retrieving all data: {e}")
+            return {
+                'personal': {},
+                'education': [],
+                'skills': {'technical': [], 'soft': []},
+                'experience': [],
+                'projects': [],
+                'certifications': [],
+                'target_position': {'target_role': '', 'target_company': ''}
+            }
