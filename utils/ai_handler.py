@@ -1,121 +1,26 @@
 """
-AI Handler module for Groq API integration
-Provides reusable interface for text generation tasks
+AI Handler module for Gemini API integration
 """
 
-from groq import Groq
+import google.generativeai as genai
 import os
 from typing import Optional
 
 
 class AIHandler:
-    """
-    Handler for Groq API communication
-    
-    Supports:
-    - Llama 3.3 70B Versatile (recommended for complex tasks)
-    - Llama 3.1 8B Instant (faster, good for simple tasks)
-    - OpenAI GPT OSS models (high quality)
-    """
-    
-    # Available models
-    MODEL_VERSATILE = "llama-3.3-70b-versatile"  # Production model
-    MODEL_INSTANT = "llama-3.1-8b-instant"      # Fast production model
-    MODEL_GPT_OSS_120B = "openai/gpt-oss-120b"  # Slower but higher quality
-    MODEL_GPT_OSS_20B = "openai/gpt-oss-20b"    # Good balance
-    
-    def __init__(self, api_key: Optional[str] = None, model: str = MODEL_VERSATILE):
-        """
-        Initialize AI Handler with Groq API
+    def __init__(self, api_key: Optional[str] = None):
+        """Initialize AI Handler with Gemini API"""
+        if api_key:
+            genai.configure(api_key=api_key)
+        elif os.getenv("GEMINI_API_KEY"):
+            genai.configure(api_key=os.getenv("GEMINI_API_KEY"))
+        else:
+            raise ValueError("GEMINI_API_KEY not provided")
         
-        Args:
-            api_key: Groq API key (uses GROQ_API_KEY env var if not provided)
-            model: Model to use (default: llama-3.3-70b-versatile)
-        
-        Raises:
-            ValueError: If API key is not provided and env var not set
-        """
-        api_key = api_key or os.getenv("GROQ_API_KEY")
-        
-        if not api_key:
-            raise ValueError(
-                "GROQ_API_KEY not found. Please provide an API key or set "
-                "the GROQ_API_KEY environment variable."
-            )
-        
-        self.client = Groq(api_key=api_key)
-        self.model = model
-    
-    def _send_prompt(self, prompt: str, system_prompt: Optional[str] = None) -> Optional[str]:
-        """
-        Send a prompt to Groq and get response
-        
-        Args:
-            prompt: The user prompt
-            system_prompt: Optional system context/instructions
-        
-        Returns:
-            Generated text or None if request fails
-        
-        Raises:
-            RuntimeError: For network errors, API failures, rate limits
-        """
-        try:
-            messages = []
-            
-            if system_prompt:
-                messages.append({
-                    "role": "system",
-                    "content": system_prompt
-                })
-            
-            messages.append({
-                "role": "user",
-                "content": prompt
-            })
-            
-            response = self.client.chat.completions.create(
-                model=self.model,
-                messages=messages,
-                temperature=0.7,
-                max_tokens=2000
-            )
-            
-            return response.choices[0].message.content
-        
-        except Exception as e:
-            # Provide detailed error information
-            error_msg = str(e)
-            
-            if "401" in error_msg or "authentication" in error_msg.lower():
-                raise RuntimeError(
-                    "Authentication failed. Please check your GROQ_API_KEY. "
-                    "Make sure it is valid and not expired."
-                )
-            elif "429" in error_msg or "rate" in error_msg.lower():
-                raise RuntimeError(
-                    "Rate limit exceeded. Please wait a moment and try again."
-                )
-            elif "timeout" in error_msg.lower():
-                raise RuntimeError(
-                    "Request timed out. The API server may be temporarily unavailable. "
-                    "Please try again."
-                )
-            else:
-                raise RuntimeError(
-                    f"API request failed: {error_msg}"
-                )
+        self.model = genai.GenerativeModel("gemini-pro")
     
     def generate_resume_summary(self, user_data: dict) -> str:
-        """
-        Generate professional resume summary using Groq
-        
-        Args:
-            user_data: Dictionary containing user information
-        
-        Returns:
-            Professional summary (3-4 sentences)
-        """
+        """Generate professional resume summary"""
         prompt = f"""Generate a professional career summary (3-4 sentences) for a resume based on this information:
         
 Name: {user_data.get('name', '')}
@@ -127,22 +32,11 @@ Important: Be concise, professional, and do NOT invent any qualifications or exp
 Focus on the user's actual information provided above.
 Make it relevant to the target job role."""
 
-        try:
-            response = self._send_prompt(prompt)
-            return response if response else ""
-        except RuntimeError as e:
-            raise e
+        response = self.model.generate_content(prompt)
+        return response.text if response else ""
     
     def generate_resume_content(self, user_data: dict) -> dict:
-        """
-        Generate complete resume content using Groq
-        
-        Args:
-            user_data: Dictionary containing all user information
-        
-        Returns:
-            Dictionary with formatted resume sections
-        """
+        """Generate complete resume content"""
         prompt = f"""Generate professional resume content in JSON format based on this information:
 
 Name: {user_data.get('name', '')}
@@ -157,6 +51,7 @@ Technical Skills: {', '.join(user_data.get('technical_skills', []))}
 Soft Skills: {', '.join(user_data.get('soft_skills', []))}
 Projects: {user_data.get('projects', '')}
 Certifications: {user_data.get('certifications', '')}
+Achievements: {user_data.get('achievements', '')}
 
 IMPORTANT RULES:
 1. Do NOT invent any qualifications, experience, or achievements
@@ -176,28 +71,25 @@ Return JSON with these exact fields:
   "certifications": "Formatted certifications section"
 }}"""
 
+        response = self.model.generate_content(prompt)
+        
+        # Parse the response
         try:
-            response = self._send_prompt(prompt)
-            
-            # Parse the response
-            if response:
-                import json
-                # Extract JSON from response text
-                text = response
-                # Find JSON in the response
-                start_idx = text.find('{')
-                end_idx = text.rfind('}') + 1
-                if start_idx != -1 and end_idx > start_idx:
-                    json_str = text[start_idx:end_idx]
-                    return json.loads(json_str)
-        except RuntimeError as e:
-            raise e
-        except Exception:
+            import json
+            # Extract JSON from response text
+            text = response.text
+            # Find JSON in the response
+            start_idx = text.find('{')
+            end_idx = text.rfind('}') + 1
+            if start_idx != -1 and end_idx > start_idx:
+                json_str = text[start_idx:end_idx]
+                return json.loads(json_str)
+        except:
             pass
         
         # Fallback structure
         return {
-            "career_summary": "",
+            "career_summary": response.text if response else "",
             "experience": user_data.get('experience', ''),
             "education": user_data.get('education', ''),
             "skills": f"{', '.join(user_data.get('technical_skills', []))} | {', '.join(user_data.get('soft_skills', []))}",
@@ -206,15 +98,7 @@ Return JSON with these exact fields:
         }
     
     def generate_cover_letter(self, user_data: dict) -> str:
-        """
-        Generate personalized cover letter using Groq
-        
-        Args:
-            user_data: Dictionary containing user information
-        
-        Returns:
-            Professional cover letter (3-4 paragraphs)
-        """
+        """Generate personalized cover letter"""
         prompt = f"""Generate a professional cover letter based on this information:
 
 Name: {user_data.get('name', '')}
@@ -236,23 +120,11 @@ IMPORTANT RULES:
 5. Make it specific to the target company and job role
 6. Maintain professional language and tone"""
 
-        try:
-            response = self._send_prompt(prompt)
-            return response if response else ""
-        except RuntimeError as e:
-            raise e
+        response = self.model.generate_content(prompt)
+        return response.text if response else ""
     
     def suggest_skills(self, current_skills: list, target_job_role: str) -> dict:
-        """
-        Suggest additional skills based on target job role using Groq
-        
-        Args:
-            current_skills: List of skills user currently has
-            target_job_role: Desired job role
-        
-        Returns:
-            Dictionary with skill recommendations
-        """
+        """Suggest additional skills based on target job role"""
         prompt = f"""Based on the target job role and current skills, suggest improvements:
 
 Target Job Role: {target_job_role}
@@ -267,20 +139,17 @@ Analyze and provide in JSON format:
 
 Only suggest relevant skills. Return ONLY valid JSON."""
 
+        response = self.model.generate_content(prompt)
+        
         try:
-            response = self._send_prompt(prompt)
-            
-            if response:
-                import json
-                text = response
-                start_idx = text.find('{')
-                end_idx = text.rfind('}') + 1
-                if start_idx != -1 and end_idx > start_idx:
-                    json_str = text[start_idx:end_idx]
-                    return json.loads(json_str)
-        except RuntimeError as e:
-            raise e
-        except Exception:
+            import json
+            text = response.text
+            start_idx = text.find('{')
+            end_idx = text.rfind('}') + 1
+            if start_idx != -1 and end_idx > start_idx:
+                json_str = text[start_idx:end_idx]
+                return json.loads(json_str)
+        except:
             pass
         
         return {
@@ -290,16 +159,7 @@ Only suggest relevant skills. Return ONLY valid JSON."""
         }
     
     def improve_content(self, content: str, content_type: str = "general") -> str:
-        """
-        Improve content grammar and structure using Groq
-        
-        Args:
-            content: Text to improve
-            content_type: Type of content (resume, cover_letter, etc)
-        
-        Returns:
-            Improved content with better grammar and clarity
-        """
+        """Improve content grammar and structure"""
         prompt = f"""Improve the following {content_type} content. 
 Enhance grammar, clarity, and professionalism while maintaining the original meaning.
 Do NOT add new information or qualifications.
@@ -309,8 +169,5 @@ Original content:
 
 Return ONLY the improved content without explanations."""
 
-        try:
-            response = self._send_prompt(prompt)
-            return response if response else content
-        except RuntimeError as e:
-            raise e
+        response = self.model.generate_content(prompt)
+        return response.text if response else content
